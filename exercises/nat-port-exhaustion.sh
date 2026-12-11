@@ -18,7 +18,7 @@ do_run() {
   for i in 1 2 3 4 5; do docker run -d --rm --name pulse-hold$i --network container:pulse-app3 "$TOOLS" sh -c "sleep 120 | openssl s_client -quiet -connect 203.0.113.200:443 >/dev/null 2>&1" >/dev/null; done
   sleep 3
   local ct; ct=$(docker exec pulse-nat conntrack -L -p tcp --dport 443 2>/dev/null | grep ESTABLISHED | grep -cE "dport=4099[5-9]"); echo "NAT entries using the 5 ports: $ct"
-  local f0; f0=$(docker exec pulse-nat conntrack -S | grep -oE "insert_failed=[0-9]+" | cut -d= -f2 | paste -sd+ - | bc)
+  local f0; f0=$(docker exec pulse-nat conntrack -S | grep -oE "insert_failed=[0-9]+" | cut -d= -f2 | awk '{s+=$1} END{print s+0}')
   say "3. A sixth, new connection"
   cmd "curl --connect-timeout 5 https://api.partner.example/health     # from app3's network"
   local t0 c rc; t0=$(date +%s); c=$(in_ns app3 curl -sS -o /dev/null --connect-timeout 5 --cacert /lab-root.crt https://api.partner.example/health 2>&1); rc=$?
@@ -29,7 +29,7 @@ do_run() {
   say "5. The NAT's own evidence: connections it could not translate"
   cmd "conntrack -S      # per-CPU counters: insert_failed / drop rise when no outside port is free"
   local st f1; st=$(docker exec pulse-nat conntrack -S); echo "$st" | sed -E 's/ (found|invalid|insert|early_drop|error|search_restart|clash_resolve|chaintoolong)=[0-9]+//g'
-  f1=$(grep -oE "insert_failed=[0-9]+" <<<"$st" | cut -d= -f2 | paste -sd+ - | bc)
+  f1=$(grep -oE "insert_failed=[0-9]+" <<<"$st" | cut -d= -f2 | awk '{s+=$1} END{print s+0}')
   check "all 5 outside ports are in use" equals "$ct" 5
   check "the 6th new connection gets no answer: curl exit 28 (timeout)" equals "$rc" 28
   check "app2, on its existing connection: payment still 201" has "status=201" "$p2"

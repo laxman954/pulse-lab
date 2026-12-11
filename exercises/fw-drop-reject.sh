@@ -11,9 +11,9 @@ do_break() { # do_break drop|reject
 do_fix() { nft_del inet-router "$CHAIN" fwdemo; }
 # curl 8.x prints the same summary ("Could not connect to server") for a reject and for a missing route;
 # the reason is only in the verbose line ("connect to ... failed: <reason>"). So we read that line.
-try() { local t0 out rc; t0=$(date +%s.%N); out=$(client curl -v -sS -o /dev/null --connect-timeout 5 "$1" 2>&1); rc=$?
-  LAST_RC=$rc; LAST_OUT=$(grep -E "^\* connect to .* failed|^curl: \(" <<<"$out")
-  printf '%s\n   (exit %s, after %.1f s)\n' "$LAST_OUT" "$rc" "$(echo "$(date +%s.%N) - $t0" | bc)"; }
+try() { local out rc t; out=$(client sh -c "curl -v -sS -o /dev/null -w 'TIME=%{time_total}\n' --connect-timeout 5 '$1' 2>&1"); rc=$?
+  LAST_RC=$rc; LAST_OUT=$(grep -E "^\* connect to .* failed|^curl: \(" <<<"$out"); t=$(grep -oE "TIME=[0-9.]+" <<<"$out" | cut -d= -f2)
+  printf '%s\n   (exit %s, after %.1f s)\n' "$LAST_OUT" "$rc" "${t:-0}"; }   # the time comes from curl itself (no host tools needed)
 do_run() {
   say "1. Break (drop): the internet router silently drops HTTPS to the LB"
   do_break drop; cmd "curl -v --connect-timeout 5 https://api.example.com/health"; try https://api.example.com/health
