@@ -60,3 +60,6 @@ The full interface and route table is in the series' reference system.
 - `exercises/`: one file per exercise. Each states what it **proves** and what it **cannot prove**, and has deterministic `break` / `fix` steps.
 
 Later parts of the series extend this lab without changing Part 1's addresses (tag `part-1`).
+
+## Licence
+MIT (see `LICENSE`). Lab use only: documentation addresses, synthetic data, keys generated locally.

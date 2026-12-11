@@ -1,6 +1,6 @@
 TITLE="NAT: the NAT forgets an idle connection, and the next request is reset"
 SEGMENT="NAT (lesson 1.4; connections, lesson 1.7)"
-PROVES="when the NAT forgets a connection (as its idle timeout does), the app's next packet on its pooled connection leaves with a new NAT port; the partner doesn't know it and answers RST; the request fails"
+PROVES="when the NAT no longer has a mapping for a connection (the key observable consequence of an expired idle timeout; simulated here), the app's next packet on its pooled connection leaves with a new NAT port; the partner doesn't know it and answers RST; the request fails"
 CANNOT="from the app's error alone, that the NAT caused it: 'Connection reset' has many causes. The new port in the capture is the evidence"
 do_break() { docker exec pulse-nat conntrack -D -p tcp --orig-src 10.0.2.10 --dport 443 >/dev/null 2>&1; }
 do_fix()   { :; }   # the app opens a fresh connection on the next request
@@ -12,8 +12,10 @@ do_run() {
   local before; before=$(docker exec pulse-nat conntrack -L -p tcp --dport 443 2>/dev/null | grep ESTABLISHED | grep "src=10.0.2.10 " | tail -1); echo "$before"
   local oldport; oldport=$(grep -oE "dport=40[0-9]{3}" <<<"$before" | tail -1 | cut -d= -f2)
   say "2. Break: the NAT forgets app1's connection"
-  echo "(Here we delete the NAT's entry. That is exactly what an idle timeout does when it expires; the lab can't"
-  echo " give one connection a short idle timeout, because that kernel module can't be loaded from a container.)"
+  echo "(SIMULATION of an expired mapping: we delete the NAT's conntrack entry, which reproduces the key observable"
+  echo " consequence, that the NAT no longer knows the connection. It is not identical to a real timeout in every respect"
+  echo " (no timer runs, nothing is logged by the NAT). Limitation: a real short per-connection idle timeout needs the"
+  echo " nfnetlink_cttimeout kernel module, which a container can't load. Everything after this step is real behaviour.)"
   cmd "conntrack -D -p tcp --orig-src 10.0.2.10 --dport 443"
   do_break
   docker run -d --rm --name pulse-cap-idle --network container:pulse-nat "$TOOLS" tcpdump -n -l -i any 'host 203.0.113.200 and tcp[tcpflags] & (tcp-rst|tcp-syn) != 0' >/dev/null; sleep 1

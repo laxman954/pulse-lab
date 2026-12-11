@@ -1,6 +1,6 @@
 TITLE="Load balancer: the app server dies mid-request: 502, or 503 when the connection was reused"
 SEGMENT="Load balancer (lesson 1.5; connection reuse, lesson 1.7; incidents, lesson 1.8)"
-PROVES="when a server's connection closes before any response, the LB answers 502 (log flags 'SH'). If the LB had sent the request on a reused keep-alive connection, it can't tell this from the server simply closing an idle connection, so it retries; against a dead server that ends in 503 (flags 'SC', retries counted in the log)"
+PROVES="with OUR tested setup (HAProxy 3.2, this lab's haproxy.cfg: default retries = 3, no redispatch): when a server's connection closes before any response, the LB answers 502 (log flags 'SH'). If the LB had sent the request on a reused keep-alive connection, it can't tell this from the server simply closing an idle connection, so it retries; against a dead server that ends in 503 (flags 'SC', retries counted in the log)"
 CANNOT="why the server died (crash, out of memory, a deploy): the server's own logs and the platform's events tell you"
 do_break() { lb_api 'set server be_app/app1 state maint' >/dev/null; lb_api 'set server be_app/app3 state maint' >/dev/null; partner_switch slow 4; }
 do_fix() { partner_switch off; docker start pulse-app2 >/dev/null 2>&1
@@ -32,5 +32,6 @@ do_run() {
   say "4. Fix: app2 starts, all servers back, partner normal"
   do_fix; local p; p=$(pay_from_client); echo "$p" | tail -1
   check "after the fix: payment 201" has "status=201" "$p"
-  echo "(Same crash, two different errors: what the user sees depends on whether the LB's connection was reused.)"
+  echo "(Same crash, two different errors in our tested HAProxy setup: what the user saw depended on whether the LB's"
+  echo " connection was reused. Other load balancers, versions or retry settings can behave differently: check yours.)"
 }
