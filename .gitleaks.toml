@@ -4,8 +4,5 @@ useDefault = true
 
 [allowlist]
 description = "Lab trace IDs used as idempotency keys in the tracing exercise (random hex, not secrets)"
-regexes = [
-  '''idempotency_key=trace-[0-9a-f]{32}''',
-  '''Idempotency-Key: trace-[0-9a-f]{32}''',
-  '''"trace-[0-9a-f]{32}"''',
-]
+# matched against the detected value itself: a lab trace ID ("trace-" + 32 hex digits), nothing else
+regexes = ['''^trace-[0-9a-f]{32}$''']
