@@ -9,7 +9,8 @@ docker info --format '   kernel {{.KernelVersion}}, {{.NCPU}} CPUs, {{.MemTotal}
 echo "== Kernel features (tested in a container with NET_ADMIN only)"
 if ! docker image inspect pulse-lab/router:part-1 >/dev/null 2>&1; then   # first run on a new machine: build the small test image
   echo "   (building the router image used for the test, once)"
-  docker compose -f "$(dirname "$0")/../compose.yaml" build -q inet-router >/dev/null || { echo "   could not build the test image"; exit 1; }
+  # plain docker build: works before the first ./lab up (no .env needed, unlike docker compose)
+  docker build -q -t pulse-lab/router:part-1 "$(dirname "$0")/../images/netbase" >/dev/null || { echo "   could not build the test image"; exit 1; }
 fi
 docker run --rm --cap-add NET_ADMIN --entrypoint sh pulse-lab/router:part-1 -c '
 fail=0
