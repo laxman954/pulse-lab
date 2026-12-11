@@ -1,0 +1,11 @@
+# gitleaks configuration for pulse-lab: the default rules, plus one documented false positive.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Lab trace IDs used as idempotency keys in the tracing exercise (random hex, not secrets)"
+regexes = [
+  '''idempotency_key=trace-[0-9a-f]{32}''',
+  '''Idempotency-Key: trace-[0-9a-f]{32}''',
+  '''"trace-[0-9a-f]{32}"''',
+]
