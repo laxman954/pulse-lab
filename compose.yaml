@@ -13,8 +13,7 @@ x-node: &node
 
 x-router: &router
   <<: *node
-  image: pulse-lab/router:part-1
-  build: images/netbase
+  image: pulse-lab/router:part-1   # built once, by inet-router
   command: ["sleep", "infinity"]
   sysctls:
     net.ipv4.ip_forward: 1
@@ -56,10 +55,40 @@ networks:
 volumes:
   dbdata:
 
+x-app: &app   # shared by app1, app2, app3 (only app1 builds the image)
+  <<: *node
+  image: pulse-lab/app:part-1
+  environment: &app-env
+    LAB_ROUTES: "default via 10.0.2.1"
+    LAB_RUN_AS: app
+    DB_URL: jdbc:postgresql://10.0.3.10:5432/payments
+    DB_USER: app
+    DB_PASSWORD: ${APP_DB_PASSWORD:?run ./lab up}
+    PARTNER_URL: https://api.partner.example/v1/charge
+    PARTNER_TIMEOUT_MS: ${PARTNER_TIMEOUT_MS:-5000}   # the LB 504 exercise raises it above the LB's 10 s
+    POOL_SIZE: ${POOL_SIZE:-10}            # incident 2 changes it (pool size x app servers vs max_connections)
+    JAVA_OPTS: "-Xmx256m -javaagent:/srv/otel-javaagent.jar"
+    # Tracing (M3): spans go to Jaeger in the app subnet; a client's traceparent header is continued
+    OTEL_SERVICE_NAME: payment-api
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://10.0.2.100:4318
+    OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+    OTEL_METRICS_EXPORTER: none
+    OTEL_LOGS_EXPORTER: none
+  entrypoint: ["/lab/net-init", "/srv/start.sh"]
+  volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./state/pki:/pki:ro, ./config/dns/resolv-internal.conf:/etc/resolv.conf:ro]
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/health"]
+    interval: 3s
+    timeout: 2s
+    retries: 40
+  depends_on:
+    db: { condition: service_healthy }
+
 services:
   # ---------------------------------------------------------------- routers
   inet-router:
     <<: *router
+    build: images/netbase
     container_name: pulse-inet-router
     hostname: inet-router
     environment: { LAB_NFT: /lab/nft/inet-router.nft, LAB_KEEP_NET_ADMIN: "1" }
@@ -149,39 +178,13 @@ services:
       app2: { condition: service_healthy }
       app3: { condition: service_healthy }
 
-  app1: &app
-    <<: *node
-    image: pulse-lab/app:part-1
+  app1:
+    <<: *app
     build: images/app
     container_name: pulse-app1
     hostname: app1
-    environment: &app-env
-      LAB_ROUTES: "default via 10.0.2.1"
-      LAB_RUN_AS: app
-      DB_URL: jdbc:postgresql://10.0.3.10:5432/payments
-      DB_USER: app
-      DB_PASSWORD: ${APP_DB_PASSWORD:?run ./lab up}
-      PARTNER_URL: https://api.partner.example/v1/charge
-      PARTNER_TIMEOUT_MS: ${PARTNER_TIMEOUT_MS:-5000}   # the LB 504 exercise raises it above the LB's 10 s
-      POOL_SIZE: ${POOL_SIZE:-10}            # incident 2 changes it (pool size x app servers vs max_connections)
-      JAVA_OPTS: "-Xmx256m -javaagent:/srv/otel-javaagent.jar"
-      # Tracing (M3): spans go to Jaeger in the app subnet; a client's traceparent header is continued
-      OTEL_SERVICE_NAME: payment-api
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://10.0.2.100:4318
-      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
-      OTEL_METRICS_EXPORTER: none
-      OTEL_LOGS_EXPORTER: none
-    entrypoint: ["/lab/net-init", "/srv/start.sh"]
-    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./state/pki:/pki:ro, ./config/dns/resolv-internal.conf:/etc/resolv.conf:ro]
     networks:
       app: { ipv4_address: 10.0.2.10, interface_name: app0 }
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/health"]
-      interval: 3s
-      timeout: 2s
-      retries: 40
-    depends_on:
-      db: { condition: service_healthy }
 
   app2:
     <<: *app
@@ -301,8 +304,7 @@ services:
 
   rtr-b:
     <<: *node
-    image: pulse-lab/bgp-router:part-1
-    build: images/bgprouter
+    image: pulse-lab/bgp-router:part-1   # built by rtr-a
     container_name: pulse-rtr-b
     hostname: rtr-b
     sysctls: { net.ipv4.ip_forward: 1, net.ipv4.conf.all.send_redirects: 0 }

@@ -24,7 +24,9 @@ sleep 1
 echo "== 3. Load balancer log"
 docker logs --since "$since" pulse-lb 2>&1 | grep -E 'POST [^ ]*/v1/payments' | tail -1
 echo "== 4. App server log"
-docker logs --since "$since" pulse-app1 2>&1 | grep "key=$KEY" | tail -1
+for a in app1 app2 app3; do   # the LB may have sent it to any app server
+  docker logs --since "$since" "pulse-$a" 2>&1 | grep "key=$KEY" | sed "s/^/($a) /"
+done | tail -1
 echo "== 5. NAT translation table (app -> partner)"
 docker exec pulse-nat conntrack -L -p tcp --dport 443 2>/dev/null | grep 203.0.113.200 | tail -3
 echo "== 6. Partner log (who it thinks called)"

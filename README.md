@@ -43,7 +43,7 @@ git clone https://github.com/<owner>/pulse-lab.git && cd pulse-lab
 ## Commands
 | Command | What it does |
 |---|---|
-| `./lab up` | Build if needed, create keys and certificates, start all 19 containers, wait until a payment succeeds end to end |
+| `./lab up` | Build if needed, create keys and certificates, start all 18 containers, wait until a payment succeeds end to end |
 | `./lab verify` | Prove the topology: routes, hop-by-hop paths, BGP sessions, allowed and forbidden paths, isolation |
 | `./lab pay` | One payment, with every component's view of it |
 | `./lab ex list` | List the exercises |
