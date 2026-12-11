@@ -1,0 +1,20 @@
+# Region B's router (rb0 = 10.1.1.1, peer0 = 10.255.1.2, wan0 = 203.0.113.30, wg0 = 10.255.0.2).
+flush ruleset
+table inet lab {
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+    ct state established,related counter accept comment "replies"
+    ct state invalid counter drop
+    iifname { "peer0", "wg0" } oifname "rb0" ip saddr 10.0.2.0/24 ip daddr 10.1.1.10 tcp dport 8080 counter accept comment "region A app servers -> app-b :8080"
+    iifname { "peer0", "wg0" } oifname "rb0" ip saddr 10.0.2.0/24 ip daddr 10.1.0.0/16 icmp type echo-request counter accept comment "region A app servers -> ping"
+    counter drop comment "everything else"
+  }
+  chain input {
+    type filter hook input priority filter; policy drop;
+    ct state established,related accept
+    iifname "lo" accept
+    iifname { "peer0", "wg0" } tcp dport 179 counter accept comment "BGP from region A"
+    iifname "wan0" ip saddr 203.0.113.20 udp dport 51820 counter accept comment "WireGuard from region A's endpoint only"
+    icmp type echo-request accept
+  }
+}

@@ -38,6 +38,14 @@ networks:
     internal: true
     driver_opts: { com.docker.network.bridge.name: pl-app, com.docker.network.bridge.gateway_mode_ipv4: isolated }
     ipam: { config: [ { subnet: 10.0.2.0/24, gateway: 10.0.2.254 } ] }
+  regionb: # region B (M4), reached over private peering or the WireGuard VPN
+    internal: true
+    driver_opts: { com.docker.network.bridge.name: pl-regionb, com.docker.network.bridge.gateway_mode_ipv4: isolated }
+    ipam: { config: [ { subnet: 10.1.1.0/24, gateway: 10.1.1.254 } ] }
+  peering: # the private peering link between the two region routers (M4)
+    internal: true
+    driver_opts: { com.docker.network.bridge.name: pl-peering, com.docker.network.bridge.gateway_mode_ipv4: isolated }
+    ipam: { config: [ { subnet: 10.255.1.0/24, gateway: 10.255.1.254 } ] }
   mgmt:    # operator access only: Jaeger's web UI, published on 127.0.0.1 (NOT part of the taught system)
     driver_opts: { com.docker.network.bridge.name: pl-mgmt }
   data:    # private data subnet: database
@@ -65,7 +73,7 @@ services:
     <<: *router
     container_name: pulse-core-router
     hostname: core-router
-    environment: { LAB_ROUTES: "default via 10.0.1.10", LAB_NFT: /lab/nft/core-router.nft, LAB_KEEP_NET_ADMIN: "1" }
+    environment: { LAB_ROUTES: "default via 10.0.1.10;10.1.0.0/16 via 10.0.1.20", LAB_NFT: /lab/nft/core-router.nft, LAB_KEEP_NET_ADMIN: "1" }
     entrypoint: ["/lab/net-init"]
     volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./config/nft:/lab/nft:ro]
     networks:
@@ -155,7 +163,7 @@ services:
       DB_PASSWORD: ${APP_DB_PASSWORD:?run ./lab up}
       PARTNER_URL: https://api.partner.example/v1/charge
       PARTNER_TIMEOUT_MS: ${PARTNER_TIMEOUT_MS:-5000}   # the LB 504 exercise raises it above the LB's 10 s
-      POOL_SIZE: "10"
+      POOL_SIZE: ${POOL_SIZE:-10}            # incident 2 changes it (pool size x app servers vs max_connections)
       JAVA_OPTS: "-Xmx256m -javaagent:/srv/otel-javaagent.jar"
       # Tracing (M3): spans go to Jaeger in the app subnet; a client's traceparent header is continued
       OTEL_SERVICE_NAME: payment-api
@@ -266,3 +274,63 @@ services:
     networks:
       app:  { ipv4_address: 10.0.2.100, interface_name: app0 }   # receives spans from the app servers (OTLP :4318)
       mgmt: {}
+
+  # ---------------------------------------------------------------- region B, BGP and the VPN (M4)
+  rtr-a:
+    <<: *node
+    image: pulse-lab/bgp-router:part-1
+    build: images/bgprouter
+    container_name: pulse-rtr-a
+    hostname: rtr-a
+    sysctls: { net.ipv4.ip_forward: 1, net.ipv4.conf.all.send_redirects: 0 }
+    cap_add: [NET_ADMIN, NET_RAW, SYS_ADMIN]   # FRR's daemons set these capabilities at start (exception: the two BGP routers only)
+    environment:
+      LAB_NFT: /lab/nft/rtr-a.nft
+      LAB_KEEP_NET_ADMIN: "1"
+      WG_ADDR: 10.255.0.1/30
+      WG_KEY: /wg/a.key
+      WG_PEER_PUB: /wg/b.pub
+      WG_ENDPOINT: 203.0.113.30:51820
+      WG_ALLOWED: 10.255.0.2/32,10.1.0.0/16
+    entrypoint: ["/lab/net-init", "/usr/local/bin/bgp-router"]
+    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./config/nft:/lab/nft:ro, ./config/frr:/lab/frr:ro, ./state/wg:/wg:ro]
+    networks:
+      pub:     { ipv4_address: 10.0.1.20,    interface_name: pub0 }
+      peering: { ipv4_address: 10.255.1.1,   interface_name: peer0 }
+      wan:     { ipv4_address: 203.0.113.20, interface_name: wan0 }
+
+  rtr-b:
+    <<: *node
+    image: pulse-lab/bgp-router:part-1
+    build: images/bgprouter
+    container_name: pulse-rtr-b
+    hostname: rtr-b
+    sysctls: { net.ipv4.ip_forward: 1, net.ipv4.conf.all.send_redirects: 0 }
+    cap_add: [NET_ADMIN, NET_RAW, SYS_ADMIN]   # FRR's daemons set these capabilities at start (exception: the two BGP routers only)
+    environment:
+      LAB_NFT: /lab/nft/rtr-b.nft
+      LAB_KEEP_NET_ADMIN: "1"
+      WG_ADDR: 10.255.0.2/30
+      WG_KEY: /wg/b.key
+      WG_PEER_PUB: /wg/a.pub
+      WG_ENDPOINT: 203.0.113.20:51820
+      WG_ALLOWED: 10.255.0.1/32,10.0.0.0/16
+    entrypoint: ["/lab/net-init", "/usr/local/bin/bgp-router"]
+    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./config/nft:/lab/nft:ro, ./config/frr:/lab/frr:ro, ./state/wg:/wg:ro]
+    networks:
+      regionb: { ipv4_address: 10.1.1.1,     interface_name: rb0 }
+      peering: { ipv4_address: 10.255.1.2,   interface_name: peer0 }
+      wan:     { ipv4_address: 203.0.113.30, interface_name: wan0 }
+
+  app-b:
+    <<: *node
+    image: pulse-lab/partner:part-1
+    container_name: pulse-app-b
+    hostname: app-b
+    environment: { LAB_ROUTES: "default via 10.1.1.1", PYTHONUNBUFFERED: "1" }
+    entrypoint: ["/lab/net-init"]
+    command: ["python", "/lab/regionb/app_b.py"]
+    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./config/regionb:/lab/regionb:ro]
+    networks:
+      regionb: { ipv4_address: 10.1.1.10, interface_name: rb0 }
+

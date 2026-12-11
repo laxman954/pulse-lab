@@ -53,3 +53,9 @@ app_admin() { # app_admin APP_IP PATH [curl args...]   (operator access from ins
 pay_app() { # pay_app APP_IP KEY  -> body + status line (straight to one app server)
   in_ns lb curl -sS -m 40 -X POST "http://$1:8080/v1/payments" -H 'Content-Type: application/json' -H "Idempotency-Key: $2" \
     -d '{"amount_minor": 4999, "currency": "INR"}' -w '\nstatus=%{http_code} total=%{time_total}s\n' 2>&1; }
+bgp_best() { docker exec pulse-rtr-a vtysh -c "show ip bgp 10.1.0.0/16" 2>/dev/null; }
+regionb_get() { in_ns app1 curl -sS -m "${1:-3}" http://10.1.1.10:8080/health 2>&1; }
+hops_to_b() { in_ns app1 traceroute -n -T -p 8080 -q 1 -w 1 -m 6 10.1.1.10 2>/dev/null | awk 'NR>1 && $2!="*"{print $2}' | paste -sd, -; }
+peering() { docker exec pulse-rtr-a ip link set peer0 "$1"; }   # peering up|down (the private link, from router A's side)
+is_best() { bgp_best | grep -A2 "$1 from $1" | grep -q best; }        # is_best NEXTHOP: is the path via NEXTHOP the chosen one?
+wait_best() { for _ in $(seq 1 30); do is_best "$1" && return 0; sleep 0.5; done; return 1; }

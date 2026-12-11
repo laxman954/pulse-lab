@@ -33,7 +33,7 @@ do_run() {
   acq=$(jq_list "$m" pool_acquire_ms | stats); newdb=$(jq_list "$m" db_new_connection_ms | stats)
   pre=$(jq_list "$m" partner_reused_ms | stats); pnew=$(jq_list "$m" partner_new_connection_ms | stats)
   printf '  %-46s %s\n' "DB: borrow a pooled connection (HikariCP)" "$acq" "DB: open a new connection (TCP + auth)" "$newdb" \
-    "partner call, reused connection" "$pre" "partner call, new connection (TCP + TLS)" "$pnew"
+    "partner call, reused connection" "$pre" "partner call, new connection (Java: new client + TCP + TLS)" "$pnew"
   say "C. The partner connection from app1's network, broken down (curl -w, $N repeats)"
   local pc; pc=$(for i in $(seq 1 $N); do in_ns app1 curl -sS -o /dev/null --cacert /lab-root.crt -w '%{time_namelookup} %{time_connect} %{time_appconnect} %{time_total} %{num_connects}\n' https://api.partner.example/health; done)
   printf '  %-46s %s\n' "DNS (internal resolver)" "$(col 1 <<<"$pc" | stats)" "TCP connect, through core router + NAT" "$(diffcol 2 1 <<<"$pc" | stats)" \

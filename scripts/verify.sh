@@ -62,6 +62,9 @@ route_is app3              10.0.2.1
 route_is jclient           198.51.100.1
 route_is db                10.0.3.1
 no_default inet-router
+no_default rtr-a
+no_default rtr-b
+route_is app-b             10.1.1.1
 if docker exec pulse-inet-router ip route | grep -q '^10\.'; then bad "internet router has a route into 10.0.0.0/8"; else ok "$(printf '%-52s none' 'internet router: routes into 10.0.0.0/8')"; fi
 
 echo "== 2. Traffic passes through the routers (TCP traceroute, hop by hop)"
@@ -70,6 +73,9 @@ hops lb     10.0.2.10    8080 "10.0.1.1,10.0.2.10"                  "LB -> app: 
 hops app1   10.0.3.10    5432 "10.0.2.1,10.0.3.10"                  "app -> database: via the core router"
 hops app1   203.0.113.200 443 "10.0.2.1,10.0.1.10,203.0.113.200"    "app -> partner: via the core router, then the NAT"
 
+echo "== 2b. BGP sessions (router A)"
+bs=$(docker exec pulse-rtr-a vtysh -c "show bgp summary" 2>/dev/null | grep -cE '^10\.255\.[01]\.2 .* 1 +1 ')
+[ "$bs" = 2 ] && ok "$(printf '%-52s %s' 'BGP: peering + VPN sessions established' '2 of 2, 1 prefix each')" || bad "BGP sessions established: $bs of 2"
 echo "== 3a. Allowed paths"
 probe client            203.0.113.50  443  open "client -> LB :443 (TCP)"
 probe resolver          203.0.113.53  53   open "user resolver -> authoritative DNS :53"
@@ -81,6 +87,7 @@ probe app1              10.0.1.53     53   open "app -> internal resolver :53"
 probe app1              203.0.113.200 443  open "app -> partner :443 (via NAT)"
 probe resolver-internal 203.0.113.53  53   open "internal resolver -> authoritative DNS (via NAT)"
 probe app1              10.0.2.100    4318 open "app -> Jaeger (trace export, OTLP :4318)"
+probe app1              10.1.1.10     8080 open "app -> region B app (via rtr-a, BGP route)"
 v=$(docker exec pulse-client curl -sS -o /dev/null -w '%{http_code}' -X POST https://api.example.com/admin/measure 2>&1)
 [ "$v" = 403 ] && ok "$(printf '%-52s %s' 'client -> LB /admin (management endpoints)' "refused (403)")" || bad "client -> LB /admin: got '$v', expected 403"
 v=$(docker exec pulse-client curl -sS -o /dev/null --http3-only -w '%{http_version}' --max-time 5 https://api.example.com/health 2>&1)
@@ -110,6 +117,10 @@ probe db      10.0.2.10     8080  timeout  "database -> app"
 probe jclient 10.0.2.11     8080  blocked  "Java client -> app2 directly"
 probe jclient 203.0.113.200 443   timeout  "Java client -> partner"
 probe client  10.0.2.100    4318  blocked  "client -> Jaeger"
+probe client  10.1.1.10     8080  blocked  "client -> region B app"
+probe client  203.0.113.20  179   timeout  "client -> rtr-a BGP port (internet side)"
+probe app-b   10.0.2.10     8080  timeout  "region B -> app (region B can't start connections)"
+probe lb      10.1.1.10     8080  blocked  "LB -> region B (only app servers may)"
 probe resolver-internal 203.0.113.200 443 timeout "internal resolver -> internet :443"
 probe partner 203.0.113.10  40000 timeout  "partner -> NAT (new inbound connection)"
 probe partner 10.0.2.10     8080  blocked  "partner -> app"
@@ -117,10 +128,12 @@ probe partner 203.0.113.50  22    timeout  "partner -> LB :22"
 
 echo "== 3c. Isolation from the host and the real internet"
 echo "   (Jaeger is the one exception by design: its UI is on the operator-only mgmt network, published on 127.0.0.1)"
+jp=$(docker port pulse-jaeger 2>/dev/null | tr '\n' ' ')
+if [ "$jp" = "16686/tcp -> 127.0.0.1:16686 " ]; then ok "$(printf '%-52s %s' "Jaeger UI published on the Mac's loopback only" "$jp")"; else bad "Jaeger UI publishing: '$jp' (expected only 127.0.0.1:16686)"; fi
 probe client  198.51.100.254 22   blocked  "client -> Docker bridge gateway (the VM)"
 probe app1    10.0.2.254     22   blocked  "app -> Docker bridge gateway (the VM)"
 probe db      10.0.3.254     22   blocked  "database -> Docker bridge gateway (the VM)"
-for c in client jclient resolver dns-auth partner lb nat inet-router core-router resolver-internal app1 app2 app3 db; do
+for c in client jclient resolver dns-auth partner lb nat inet-router core-router resolver-internal app1 app2 app3 db rtr-a rtr-b app-b; do
   probe "$c" 1.1.1.1 443 blocked "$c -> real internet (1.1.1.1:443)"
 done
 

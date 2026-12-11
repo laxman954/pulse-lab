@@ -10,6 +10,8 @@ table inet lab {
     iifname "app0" oifname "data0" ip saddr 10.0.2.0/24 ip daddr 10.0.3.10 tcp dport 5432 counter accept comment "app -> database :5432"
     iifname "app0" oifname "pub0" ip saddr 10.0.2.0/24 ip daddr 10.0.1.53 meta l4proto { tcp, udp } th dport 53 counter accept comment "app -> internal resolver :53"
     iifname "app0" oifname "pub0" ip saddr 10.0.2.0/24 ip daddr != 10.0.0.0/8 tcp dport 443 counter accept comment "app -> internet :443 (via NAT)"
+    iifname "app0" oifname "pub0" ip saddr 10.0.2.0/24 ip daddr 10.1.0.0/16 tcp dport 8080 counter accept comment "app -> region B :8080 (via rtr-a)"
+    iifname "app0" oifname "pub0" ip saddr 10.0.2.0/24 ip daddr 10.1.0.0/16 icmp type echo-request counter accept comment "app -> region B ping"
     counter drop comment "everything else"
   }
   chain input {

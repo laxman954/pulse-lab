@@ -2,7 +2,7 @@
 
 The "user taps Pay" system from the **Enterprise Backend Engineering** series, built as a real lab you can run, break and debug on your own machine.
 
-> **Status: Part 1, milestone M3 (application exercises).** The enforced topology (M1), 25 network exercises (M2) and 7 application exercises (M3: cold vs warm, HTTP versions under loss, retries, the two pool failures, idempotency, tracing), each checked automatically. Still to come: BGP/VPN and the three incidents (M4). Tracing UI: http://localhost:16686 (Jaeger, local only).
+> **Status: Part 1, milestone M4 (complete set of exercises).** The enforced topology (M1), 25 network exercises (M2), 7 application exercises (M3) and 12 M4 exercises: BGP and the VPN to region B (FRR, WireGuard), the three incidents from lesson 1.8 end to end, "what if" scenarios, a full connection table and TLS decryption of our own capture. 44 exercises, each checked automatically. Tracing UI: http://localhost:16686 (Jaeger, local only).
 
 Everything is **lab-only**:
 - every name and address is from documentation-reserved ranges (`example.com`, RFC 5737, RFC 1918);

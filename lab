@@ -13,6 +13,12 @@ prepare() {
   fi
   $C build -q
   docker run --rm -v "$PWD/state/pki:/pki" -v "$PWD/scripts:/lab/scripts:ro" pulse-lab/client:part-1 bash /lab/scripts/certs.sh
+  if [ ! -f state/wg/a.key ]; then   # WireGuard keys for the region A <-> B tunnel (lab-only, git-ignored)
+    mkdir -p state/wg
+    docker run --rm -v "$PWD/state/wg:/wg" --entrypoint sh pulse-lab/bgp-router:part-1 -c \
+      'umask 077; for s in a b; do wg genkey > /wg/$s.key; wg pubkey < /wg/$s.key > /wg/$s.pub; done; chmod 644 /wg/*.pub'
+    echo "wg: tunnel keys created"
+  fi
 }
 
 case "${1:-help}" in
