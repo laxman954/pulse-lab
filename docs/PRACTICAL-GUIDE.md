@@ -1,6 +1,6 @@
 # pulse-lab practical guide (Part 1: Networking)
 
-_Generated from real runs of every exercise (2026-12-11, commit `917979d`). The outputs below are what the lab printed; your
+_Generated from real runs of every exercise (2026-12-11, commit `82e14de`). The outputs below are what the lab printed; your
 addresses will match, but timings, ports and IDs will differ a little from run to run._
 
 ## How to use this guide
@@ -107,8 +107,8 @@ api.example.com.	300	IN	A	203.0.113.50
 ```text
 1. Ask for a name that doesn't exist
 $ dig apii.example.com
-;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 15017
-example.com.		43	IN	SOA	ns1.example.com. hostmaster.example.com. 2026121101 3600 600 604800 60
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 48030
+example.com.		44	IN	SOA	ns1.example.com. hostmaster.example.com. 2026121101 3600 600 604800 60
 ;; SERVER: 198.51.100.53#53(198.51.100.53) (UDP)
 
 2. What the application sees
@@ -146,10 +146,10 @@ curl: (6) Could not resolve host: apii.example.com
 ```text
 1. Break: the authoritative server (ns1, 203.0.113.53) goes down; the resolver's cache is empty
 $ dig +tries=1 +timeout=20 api.example.com
-;; ->>HEADER<<- opcode: QUERY, status: SERVFAIL, id: 2571
-;; Query time: 1559 msec
+;; ->>HEADER<<- opcode: QUERY, status: SERVFAIL, id: 7161
+;; Query time: 1562 msec
 ;; SERVER: 198.51.100.53#53(198.51.100.53) (UDP)
-(answered after 2 s: the resolver tried, gave up, and said so)
+(answered after 1 s: the resolver tried, gave up, and said so)
 $ dig @203.0.113.53 api.example.com     # ask the authoritative server yourself
 ;; communications error to 203.0.113.53#53: timed out
 ;; no servers could be reached
@@ -158,7 +158,7 @@ $ dig @203.0.113.53 api.example.com     # ask the authoritative server yourself
   CHECK OK    curl: exit 6, could not resolve host
 
 2. Fix: ns1 back; confirm
-;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 14170
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 38234
   CHECK OK    after the fix: status NOERROR
 ```
 </details>
@@ -198,7 +198,7 @@ curl: (6) Could not resolve host: api.example.com   (after 10 s)
   CHECK OK    curl: exit 6 (same exit code as NXDOMAIN and SERVFAIL; only dig tells them apart)
 
 2. Fix: resolver back; confirm
-;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 8020
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 185
   CHECK OK    after the fix: status NOERROR
 ```
 </details>
@@ -235,7 +235,7 @@ api.example.com.	300	IN	A	203.0.113.50
 $ dig @203.0.113.53 api.example.com   # the authoritative server
 api.example.com.	300	IN	A	203.0.113.51
 $ dig api.example.com                 # the user's resolver
-api.example.com.	299	IN	A	203.0.113.50
+api.example.com.	298	IN	A	203.0.113.50
   CHECK OK    authoritative server: the new address at once (203.0.113.51)
   CHECK OK    resolver: still the old cached address (203.0.113.50)
   CHECK OK    resolver: its TTL is still counting down (< 300)
@@ -308,53 +308,53 @@ $ dig +short api.example.com      # run inside app1's network
 ```text
 1. The Java client looks up api.example.com every second for 45 s; after 5 s the record changes
 $ jclient resolve api.example.com 45
-(record changed at 08:34:01 UTC; the operating system's lookup now says: 203.0.113.51)
+(record changed at 09:41:57 UTC; the operating system's lookup now says: 203.0.113.51)
 networkaddress.cache.ttl (security property) = null
-08:33:55  api.example.com -> 203.0.113.50
-08:33:56  api.example.com -> 203.0.113.50
-08:33:57  api.example.com -> 203.0.113.50
-08:33:58  api.example.com -> 203.0.113.50
-08:33:59  api.example.com -> 203.0.113.50
-08:34  api.example.com -> 203.0.113.50
-08:34:01  api.example.com -> 203.0.113.50
-08:34:02  api.example.com -> 203.0.113.50
-08:34:03  api.example.com -> 203.0.113.50
-08:34:04  api.example.com -> 203.0.113.50
-08:34:05  api.example.com -> 203.0.113.50
-08:34:06  api.example.com -> 203.0.113.50
-08:34:07  api.example.com -> 203.0.113.50
-08:34:08  api.example.com -> 203.0.113.50
-08:34:09  api.example.com -> 203.0.113.50
-08:34:10  api.example.com -> 203.0.113.50
-08:34:11  api.example.com -> 203.0.113.50
-08:34:12  api.example.com -> 203.0.113.50
-08:34:13  api.example.com -> 203.0.113.50
-08:34:14  api.example.com -> 203.0.113.50
-08:34:15  api.example.com -> 203.0.113.50
-08:34:16  api.example.com -> 203.0.113.50
-08:34:17  api.example.com -> 203.0.113.50
-08:34:18  api.example.com -> 203.0.113.50
-08:34:19  api.example.com -> 203.0.113.50
-08:34:20  api.example.com -> 203.0.113.50
-08:34:21  api.example.com -> 203.0.113.50
-08:34:22  api.example.com -> 203.0.113.50
-08:34:23  api.example.com -> 203.0.113.50
-08:34:24  api.example.com -> 203.0.113.50
-08:34:25  api.example.com -> 203.0.113.51
-08:34:26  api.example.com -> 203.0.113.51
-08:34:27  api.example.com -> 203.0.113.51
-08:34:28  api.example.com -> 203.0.113.51
-08:34:29  api.example.com -> 203.0.113.51
-08:34:30  api.example.com -> 203.0.113.51
-08:34:31  api.example.com -> 203.0.113.51
-08:34:32  api.example.com -> 203.0.113.51
-08:34:33  api.example.com -> 203.0.113.51
-08:34:34  api.example.com -> 203.0.113.51
-08:34:35  api.example.com -> 203.0.113.51
-08:34:36  api.example.com -> 203.0.113.51
-08:34:37  api.example.com -> 203.0.113.51
-08:34:38  api.example.com -> 203.0.113.51
-08:34:39  api.example.com -> 203.0.113.51
+09:41:51  api.example.com -> 203.0.113.50
+09:41:52  api.example.com -> 203.0.113.50
+09:41:53  api.example.com -> 203.0.113.50
+09:41:54  api.example.com -> 203.0.113.50
+09:41:55  api.example.com -> 203.0.113.50
+09:41:56  api.example.com -> 203.0.113.50
+09:41:57  api.example.com -> 203.0.113.50
+09:41:58  api.example.com -> 203.0.113.50
+09:41:59  api.example.com -> 203.0.113.50
+09:42  api.example.com -> 203.0.113.50
+09:42:01  api.example.com -> 203.0.113.50
+09:42:02  api.example.com -> 203.0.113.50
+09:42:03  api.example.com -> 203.0.113.50
+09:42:04  api.example.com -> 203.0.113.50
+09:42:05  api.example.com -> 203.0.113.50
+09:42:06  api.example.com -> 203.0.113.50
+09:42:07  api.example.com -> 203.0.113.50
+09:42:08  api.example.com -> 203.0.113.50
+09:42:09  api.example.com -> 203.0.113.50
+09:42:10  api.example.com -> 203.0.113.50
+09:42:11  api.example.com -> 203.0.113.50
+09:42:12  api.example.com -> 203.0.113.50
+09:42:13  api.example.com -> 203.0.113.50
+09:42:14  api.example.com -> 203.0.113.50
+09:42:15  api.example.com -> 203.0.113.50
+09:42:16  api.example.com -> 203.0.113.50
+09:42:17  api.example.com -> 203.0.113.50
+09:42:18  api.example.com -> 203.0.113.50
+09:42:19  api.example.com -> 203.0.113.50
+09:42:20  api.example.com -> 203.0.113.50
+09:42:21  api.example.com -> 203.0.113.51
+09:42:22  api.example.com -> 203.0.113.51
+09:42:23  api.example.com -> 203.0.113.51
+09:42:24  api.example.com -> 203.0.113.51
+09:42:25  api.example.com -> 203.0.113.51
+09:42:26  api.example.com -> 203.0.113.51
+09:42:27  api.example.com -> 203.0.113.51
+09:42:28  api.example.com -> 203.0.113.51
+09:42:29  api.example.com -> 203.0.113.51
+09:42:30  api.example.com -> 203.0.113.51
+09:42:31  api.example.com -> 203.0.113.51
+09:42:32  api.example.com -> 203.0.113.51
+09:42:33  api.example.com -> 203.0.113.51
+09:42:34  api.example.com -> 203.0.113.51
+09:42:35  api.example.com -> 203.0.113.51
   CHECK OK    the operating system sees the new address right after the change
   CHECK OK    the JVM keeps returning the old address after the change (24 more lookups)
   CHECK OK    the JVM switches to the new address within the 45 s
@@ -396,18 +396,18 @@ $ tcpdump -i users0 -w /captures/handshake.pcap 'host 203.0.113.50 and tcp port 
 
 2. Read it back (the same file opens in Wireshark: captures/handshake.pcap)
 $ tshark -r handshake.pcap
-1	198.51.100.20	203.0.113.50	··········S·	50214 → 443 [SYN] Seq=0 Win=64240 Len=0 MSS=1460 SACK_PERM TSval=2476027562 TSecr=0 WS=128
-2	203.0.113.50	198.51.100.20	·······A··S·	443 → 50214 [SYN, ACK] Seq=0 Ack=1 Win=65160 Len=0 MSS=1460 SACK_PERM TSval=2570234737 TSecr=2476027562 WS=128
-3	198.51.100.20	203.0.113.50	·······A····	50214 → 443 [ACK] Seq=1 Ack=1 Win=64256 Len=0 TSval=2476027562 TSecr=2570234737
+1	198.51.100.20	203.0.113.50	··········S·	39326 → 443 [SYN] Seq=0 Win=64240 Len=0 MSS=1460 SACK_PERM TSval=3112323634 TSecr=0 WS=128
+2	203.0.113.50	198.51.100.20	·······A··S·	443 → 39326 [SYN, ACK] Seq=0 Ack=1 Win=65160 Len=0 MSS=1460 SACK_PERM TSval=231884250 TSecr=3112323634 WS=128
+3	198.51.100.20	203.0.113.50	·······A····	39326 → 443 [ACK] Seq=1 Ack=1 Win=64256 Len=0 TSval=3112323634 TSecr=231884250
 4	198.51.100.20	203.0.113.50	·······AP···	Client Hello (SNI=api.example.com)
-5	203.0.113.50	198.51.100.20	·······A····	443 → 50214 [ACK] Seq=1 Ack=1573 Win=68352 Len=0 TSval=2570234740 TSecr=2476027565
+5	203.0.113.50	198.51.100.20	·······A····	443 → 39326 [ACK] Seq=1 Ack=1573 Win=68352 Len=0 TSval=231884253 TSecr=3112323637
 6	203.0.113.50	198.51.100.20	·······AP···	Server Hello, Change Cipher Spec, Application Data, Application Data, Application Data, Application Data
-7	198.51.100.20	203.0.113.50	·······A····	50214 → 443 [ACK] Seq=1573 Ack=2475 Win=69248 Len=0 TSval=2476027566 TSecr=2570234741
+7	198.51.100.20	203.0.113.50	·······A····	39326 → 443 [ACK] Seq=1573 Ack=2478 Win=69248 Len=0 TSval=3112323638 TSecr=231884254
 8	198.51.100.20	203.0.113.50	·······AP···	Change Cipher Spec, Application Data
 9	198.51.100.20	203.0.113.50	·······AP···	Application Data
 10	203.0.113.50	198.51.100.20	·······AP···	Application Data
 11	203.0.113.50	198.51.100.20	·······AP···	Application Data
-12	198.51.100.20	203.0.113.50	·······A····	50214 → 443 [ACK] Seq=1760 Ack=3113 Win=75008 Len=0 TSval=2476027576 TSecr=2570234751
+12	198.51.100.20	203.0.113.50	·······A····	39326 → 443 [ACK] Seq=1760 Ack=3116 Win=75008 Len=0 TSval=3112323649 TSecr=231884265
 SNI in the ClientHello: api.example.com
   CHECK OK    frame 1 is the SYN from the client
   CHECK OK    frame 2 is the SYN-ACK from the LB
@@ -446,19 +446,19 @@ SNI in the ClientHello: api.example.com
 $ curl --cacert lab-root.crt -X POST https://api.partner.example/v1/charge     # from app1's network
 curl: (56) Recv failure: Connection reset by peer
 capture on NAT wan0 (RST only):
-08:43:26.889976 IP 203.0.113.200.443 > 203.0.113.10.40289: Flags [R.], seq 150263576, ack 1641710528, win 557, options [nop,nop,TS val 1776747427 ecr 2804701779], length 0
+09:51:18.872007 IP 203.0.113.200.443 > 203.0.113.10.40566: Flags [R.], seq 1814552900, ack 1939221426, win 557, options [nop,nop,TS val 2493425108 ecr 1918513093], length 0
   CHECK OK    curl: exit 56, 'Connection reset by peer'
   CHECK OK    the capture shows a real RST from the partner (Flags [R])
 
 3. What the user sees when the app's partner call is reset
-{"timestamp":"2026-12-11T08:43:28.138+00:00","status":500,"error":"Internal Server Error","path":"/v1/payments"}
-status=500 total=0.035570s
+{"timestamp":"2026-12-11T09:51:20.095+00:00","status":500,"error":"Internal Server Error","path":"/v1/payments"}
+status=500 total=0.031753s
 app log: Caused by: java.net.SocketException: Connection reset
   CHECK OK    the payment fails with 500 (the app could not complete the partner call)
   CHECK OK    the app log names the reset
 
 4. Fix: partner back to normal
-status=201 total=0.015825s
+status=201 total=0.018631s
   CHECK OK    after the fix: payment 201
 ```
 </details>
@@ -549,7 +549,7 @@ Verify return code: 21 (unable to verify the first certificate)
   CHECK OK    Java: the chain names 'SunCertPathBuilderException'
 
 Fix: the LB serves the correct certificate again
-curl: 200 · jclient: OK HTTP_2 200 {"served_by":"app2","status":"ok"}
+curl: 200 · jclient: OK HTTP_2 200 {"status":"ok","served_by":"app2"}
   CHECK OK    after the fix: curl 200
   CHECK OK    after the fix: Java client OK
 ```
@@ -604,7 +604,7 @@ Verify return code: 0 (ok)
   CHECK OK    Java: the chain names 'No subject alternative DNS name matching api.example.com'
 
 Fix: the LB serves the correct certificate again
-curl: 200 · jclient: OK HTTP_2 200 {"served_by":"app2","status":"ok"}
+curl: 200 · jclient: OK HTTP_2 200 {"status":"ok","served_by":"app2"}
   CHECK OK    after the fix: curl 200
   CHECK OK    after the fix: Java client OK
 ```
@@ -662,7 +662,7 @@ Verify return code: 10 (certificate has expired)
   CHECK OK    Java: the chain names 'CertificateExpiredException'
 
 Fix: the LB serves the correct certificate again
-curl: 200 · jclient: OK HTTP_2 200 {"served_by":"app2","status":"ok"}
+curl: 200 · jclient: OK HTTP_2 200 {"status":"ok","served_by":"app2"}
   CHECK OK    after the fix: curl 200
   CHECK OK    after the fix: Java client OK
 ```
@@ -761,8 +761,8 @@ session secrets recorded: 4 lines
 2. Without the secrets
 $ tshark -r decrypt.pcap -Y http.request
 HTTP requests visible: 0
-    6   0.002736 203.0.113.50 → 198.51.100.20 TLSv1.3 2541 Server Hello, Change Cipher Spec, Application Data,
-    8   0.010665 198.51.100.20 → 203.0.113.50 TLSv1.3 146 Change Cipher Spec, Application Data
+    6   0.004075 203.0.113.50 → 198.51.100.20 TLSv1.3 2541 Server Hello, Change Cipher Spec, Application Data,
+    8   0.016239 198.51.100.20 → 203.0.113.50 TLSv1.3 146 Change Cipher Spec, Application Data
 
 3. With the secrets
 $ tshark -r decrypt.pcap -o tls.keylog_file:sslkeys.log -Y http.request -T fields -e http.request.method -e http.request.uri -e json.member -e json.value.number
@@ -813,14 +813,14 @@ curl: (28) Connection timed out after 5003 milliseconds
   CHECK OK    drop: curl exit 28, a timeout (nothing came back)
 
 2. Break (reject): the same rule, but it answers with a TCP reset
-* connect to 203.0.113.50 port 443 from 198.51.100.20 port 54590 failed: Connection refused
+* connect to 203.0.113.50 port 443 from 198.51.100.20 port 57202 failed: Connection refused
 curl: (7) Failed to connect to api.example.com port 443 after 1 ms: Could not connect to server
    (exit 7, after 0.0 s)
   CHECK OK    reject: curl exit 7; the verbose line says 'Connection refused'
 
 3. No route: an address no router can reach (our private app server, from the internet)
 $ curl -v --connect-timeout 5 http://10.0.2.10:8080/health
-* connect to 10.0.2.10 port 8080 from 198.51.100.20 port 60766 failed: Network is unreachable
+* connect to 10.0.2.10 port 8080 from 198.51.100.20 port 38588 failed: Network is unreachable
 curl: (7) Failed to connect to 10.0.2.10 port 8080 after 0 ms: Could not connect to server
    (exit 7, after 0.0 s)
   CHECK OK    no route: curl exit 7; the verbose line says 'Network is unreachable'
@@ -862,18 +862,18 @@ net.ipv4.icmp_ratelimit = 1000
 
 1. Six probes to a private address, as fast as possible
 $ for i in 1 2 3 4 5 6; do nc -vz -w 1 10.0.2.10 8080; done
-08:35:36.456  nc: connect to 10.0.2.10 port 8080 (tcp) failed: Network is unreachable
-08:35:36.458  nc: connect to 10.0.2.10 port 8080 (tcp) timed out: Operation now in progress
-08:35:37.467  nc: connect to 10.0.2.10 port 8080 (tcp) timed out: Operation now in progress
-08:35:38.479  nc: connect to 10.0.2.10 port 8080 (tcp) timed out: Operation now in progress
-08:35:39.494  nc: connect to 10.0.2.10 port 8080 (tcp) timed out: Operation now in progress
-08:35:40.502  nc: connect to 10.0.2.10 port 8080 (tcp) timed out: Operation now in progress
+09:43:32.142  nc: connect to 10.0.2.10 port 8080 (tcp) failed: Network is unreachable
+09:43:32.144  nc: connect to 10.0.2.10 port 8080 (tcp) timed out: Operation now in progress
+09:43:33.154  nc: connect to 10.0.2.10 port 8080 (tcp) timed out: Operation now in progress
+09:43:34.166  nc: connect to 10.0.2.10 port 8080 (tcp) timed out: Operation now in progress
+09:43:35.175  nc: connect to 10.0.2.10 port 8080 (tcp) timed out: Operation now in progress
+09:43:36.188  nc: connect to 10.0.2.10 port 8080 (tcp) timed out: Operation now in progress
 
 2. Four probes, 1.5 s apart
-08:35:44.685  nc: connect to 10.0.2.10 port 8080 (tcp) failed: Network is unreachable
-08:35:46.193  nc: connect to 10.0.2.10 port 8080 (tcp) failed: Network is unreachable
-08:35:47.702  nc: connect to 10.0.2.10 port 8080 (tcp) failed: Network is unreachable
-08:35:49.212  nc: connect to 10.0.2.10 port 8080 (tcp) failed: Network is unreachable
+09:43:40.372  nc: connect to 10.0.2.10 port 8080 (tcp) failed: Network is unreachable
+09:43:41.876  nc: connect to 10.0.2.10 port 8080 (tcp) failed: Network is unreachable
+09:43:43.388  nc: connect to 10.0.2.10 port 8080 (tcp) failed: Network is unreachable
+09:43:44.895  nc: connect to 10.0.2.10 port 8080 (tcp) failed: Network is unreachable
 fast: 1 unreachable, 5 timeouts · spaced: 4 of 4 unreachable
   CHECK OK    fast probes: some 'unreachable' answers
   CHECK OK    fast probes: then silent timeouts (the router stopped sending errors)
@@ -897,7 +897,7 @@ fast: 1 unreachable, 5 timeouts · spaced: 4 of 4 unreachable
 **Checks (4 of 4 passed in the recorded run):**
 
 - ✅ the user gets 503 (no app server is reachable)
-- ✅ replies were dropped: the final drop counter rose (0 -> 23)
+- ✅ replies were dropped: the final drop counter rose (14 -> 37)
 - ✅ the LB marked app servers DOWN (Layer4 timeout: no SYN-ACK came back)
 - ✅ after the fix: 200
 
@@ -907,25 +907,25 @@ fast: 1 unreachable, 5 timeouts · spaced: 4 of 4 unreachable
 1. Break: delete the core router's 'ct state established,related accept' rule
   		type filter hook forward priority filter; policy drop;
   		ct state invalid counter packets 0 bytes 0 drop
-  		iifname "pub0" oifname "app0" ip saddr 10.0.1.5 ip daddr 10.0.2.0/24 tcp dport 8080 counter packets 1458 bytes 87480 accept comment "LB -> app :8080"
-  		iifname "app0" oifname "data0" ip saddr 10.0.2.0/24 ip daddr 10.0.3.10 tcp dport 5432 counter packets 221 bytes 13260 accept comment "app -> database :5432"
-  		iifname "app0" oifname "pub0" ip saddr 10.0.2.0/24 ip daddr 10.0.1.53 meta l4proto { tcp, udp } th dport 53 counter packets 97 bytes 6370 accept comment "app -> internal resolver :53"
-  		iifname "app0" oifname "pub0" ip saddr 10.0.2.0/24 ip daddr != 10.0.0.0/8 tcp dport 443 counter packets 96 bytes 5760 accept comment "app -> internet :443 (via NAT)"
-  		iifname "app0" oifname "pub0" ip saddr 10.0.2.0/24 ip daddr 10.1.0.0/16 tcp dport 8080 counter packets 90 bytes 5400 accept comment "app -> region B :8080 (via rtr-a)"
-  		iifname "app0" oifname "pub0" ip saddr 10.0.2.0/24 ip daddr 10.1.0.0/16 icmp type echo-request counter packets 3 bytes 4276 accept comment "app -> region B ping"
-  		counter packets 0 bytes 0 drop comment "everything else"
+  		iifname "pub0" oifname "app0" ip saddr 10.0.1.5 ip daddr 10.0.2.0/24 tcp dport 8080 counter packets 386 bytes 23160 accept comment "LB -> app :8080"
+  		iifname "app0" oifname "data0" ip saddr 10.0.2.0/24 ip daddr 10.0.3.10 tcp dport 5432 counter packets 60 bytes 3600 accept comment "app -> database :5432"
+  		iifname "app0" oifname "pub0" ip saddr 10.0.2.0/24 ip daddr 10.0.1.53 meta l4proto { tcp, udp } th dport 53 counter packets 28 bytes 1857 accept comment "app -> internal resolver :53"
+  		iifname "app0" oifname "pub0" ip saddr 10.0.2.0/24 ip daddr != 10.0.0.0/8 tcp dport 443 counter packets 45 bytes 2700 accept comment "app -> internet :443 (via NAT)"
+  		iifname "app0" oifname "pub0" ip saddr 10.0.2.0/24 ip daddr 10.1.0.0/16 tcp dport 8080 counter packets 85 bytes 5100 accept comment "app -> region B :8080 (via rtr-a)"
+  		iifname "app0" oifname "pub0" ip saddr 10.0.2.0/24 ip daddr 10.1.0.0/16 icmp type echo-request counter packets 0 bytes 0 accept comment "app -> region B ping"
+  		counter packets 14 bytes 840 drop comment "everything else"
 
 2. A request through the LB
-status=503 total=0.008787s
+status=503 total=0.008783s
 
 3. Evidence on the core router: requests still match 'LB -> app'; the replies fall into the final drop
 $ nft list chain inet lab forward
-		iifname "pub0" oifname "app0" ip saddr 10.0.1.5 ip daddr 10.0.2.0/24 tcp dport 8080 counter packets 1470 bytes 88200 accept comment "LB -> app :8080"
-		counter packets 23 bytes 1380 drop comment "everything else"
-'everything else' drop counter: 0 before the break -> 23 now
-LB: [WARNING]  (1039) : Server be_app/app2 is DOWN, reason: Layer4 timeout, check duration: 2003ms. 2 active and 0 backup servers left. 0 sessions active, 0 requeued, 0 remaining in queue.
+		iifname "pub0" oifname "app0" ip saddr 10.0.1.5 ip daddr 10.0.2.0/24 tcp dport 8080 counter packets 398 bytes 23880 accept comment "LB -> app :8080"
+		counter packets 37 bytes 2220 drop comment "everything else"
+'everything else' drop counter: 14 before the break -> 37 now
+LB: [WARNING]  (16) : Server be_app/app1 is DOWN, reason: Layer4 timeout, check duration: 2002ms. 2 active and 0 backup servers left. 0 sessions active, 0 requeued, 0 remaining in queue.
   CHECK OK    the user gets 503 (no app server is reachable)
-  CHECK OK    replies were dropped: the final drop counter rose (0 -> 23)
+  CHECK OK    replies were dropped: the final drop counter rose (14 -> 37)
   CHECK OK    the LB marked app servers DOWN (Layer4 timeout: no SYN-ACK came back)
 
 4. Fix: reload the core router's rules
@@ -1003,16 +1003,16 @@ _Lesson 1.4_
 ```text
 1. Capture new connections to the partner on both NAT interfaces (pub0 = inside, wan0 = outside)
 $ curl https://api.partner.example/health     # a new connection, from app1's network
-local port 41276 -> status 200
-08:43:01.725111 pub0  In  IP 10.0.2.10.41276 > 203.0.113.200.443: Flags [S], seq 1797144153, win 64240, options [mss 1460,sackOK,TS val 2804676615 ecr 0,nop,wscale 7], length 0
-08:43:01.725121 wan0  Out IP 203.0.113.10.40910 > 203.0.113.200.443: Flags [S], seq 1797144153, win 64240, options [mss 1460,sackOK,TS val 2804676615 ecr 0,nop,wscale 7], length 0
-08:43:01.725136 wan0  In  IP 203.0.113.200.443 > 203.0.113.10.40910: Flags [S.], seq 766850717, ack 1797144154, win 65160, options [mss 1460,sackOK,TS val 1776722263 ecr 2804676615,nop,wscale 7], length 0
-08:43:01.725138 pub0  Out IP 203.0.113.200.443 > 10.0.2.10.41276: Flags [S.], seq 766850717, ack 1797144154, win 65160, options [mss 1460,sackOK,TS val 1776722263 ecr 2804676615,nop,wscale 7], length 0
+local port 45878 -> status 200
+09:50:52.979042 pub0  In  IP 10.0.2.10.45878 > 203.0.113.200.443: Flags [S], seq 320863384, win 64240, options [mss 1460,sackOK,TS val 1918487201 ecr 0,nop,wscale 7], length 0
+09:50:52.979063 wan0  Out IP 203.0.113.10.40985 > 203.0.113.200.443: Flags [S], seq 320863384, win 64240, options [mss 1460,sackOK,TS val 1918487201 ecr 0,nop,wscale 7], length 0
+09:50:52.979095 wan0  In  IP 203.0.113.200.443 > 203.0.113.10.40985: Flags [S.], seq 4131825435, ack 320863385, win 65160, options [mss 1460,sackOK,TS val 2493399215 ecr 1918487201,nop,wscale 7], length 0
+09:50:52.979098 pub0  Out IP 203.0.113.200.443 > 10.0.2.10.45878: Flags [S.], seq 4131825435, ack 320863385, win 65160, options [mss 1460,sackOK,TS val 2493399215 ecr 1918487201,nop,wscale 7], length 0
 
 2. The NAT's table (conntrack)
 $ conntrack -L -p tcp --dport 443
-tcp      6 117 TIME_WAIT src=10.0.2.10 dst=203.0.113.200 sport=35616 dport=443 src=203.0.113.200 dst=203.0.113.10 sport=443 dport=40800 [ASSURED] mark=0 use=1
-tcp      6 431987 ESTABLISHED src=10.0.2.10 dst=203.0.113.200 sport=57972 dport=443 src=203.0.113.200 dst=203.0.113.10 sport=443 dport=40810 [ASSURED] mark=0 use=1
+tcp      6 117 TIME_WAIT src=10.0.2.10 dst=203.0.113.200 sport=45874 dport=443 src=203.0.113.200 dst=203.0.113.10 sport=443 dport=40081 [ASSURED] mark=0 use=1
+tcp      6 431986 ESTABLISHED src=10.0.2.10 dst=203.0.113.200 sport=35676 dport=443 src=203.0.113.200 dst=203.0.113.10 sport=443 dport=40980 [ASSURED] mark=0 use=1
   CHECK OK    inside (pub0): the SYN comes from 10.0.2.10
   CHECK OK    outside (wan0): the same SYN leaves from 203.0.113.10, port 40000-40999
   CHECK OK    the reply comes back to the NAT's address and is translated back (SYN-ACK on both sides)
@@ -1038,7 +1038,7 @@ tcp      6 431987 ESTABLISHED src=10.0.2.10 dst=203.0.113.200 sport=57972 dport=
 - ✅ the payment fails: 500
 - ✅ the partner answers RST to a port it has never seen
 - ✅ the RST is translated back to app1's pooled connection
-- ✅ the NAT used a different outside port than before (40863 -> 40110)
+- ✅ the NAT used a different outside port than before (40055 -> 40811)
 - ✅ Java reports the reset
 - ✅ after the reset: payment 201 on a new connection
 
@@ -1047,8 +1047,8 @@ tcp      6 431987 ESTABLISHED src=10.0.2.10 dst=203.0.113.200 sport=57972 dport=
 ```text
 1. A payment through app1: its partner connection is now pooled (kept open)
 (sent from the LB's network straight to app1, so we know which app server it uses)
-{"id":"85a71fb9-5bbd-4c25-90a1-4e1781cb54e4","status":"APPROVED","partner_ref":"ptr_7ebc21e7f833","served_by":"app1"} status=201
-tcp      6 431999 ESTABLISHED src=10.0.2.10 dst=203.0.113.200 sport=57964 dport=443 src=203.0.113.200 dst=203.0.113.10 sport=443 dport=40863 [ASSURED] mark=0 use=1
+{"id":"76a58461-82ec-44c9-9141-ea4781a10739","status":"APPROVED","partner_ref":"ptr_2b343badafd7","served_by":"app1"} status=201
+tcp      6 431999 ESTABLISHED src=10.0.2.10 dst=203.0.113.200 sport=53226 dport=443 src=203.0.113.200 dst=203.0.113.10 sport=443 dport=40055 [ASSURED] mark=0 use=1
 
 2. Break: the NAT forgets app1's connection
 (SIMULATION of an expired mapping: we delete the NAT's conntrack entry, which reproduces the key observable
@@ -1058,21 +1058,21 @@ tcp      6 431999 ESTABLISHED src=10.0.2.10 dst=203.0.113.200 sport=57964 dport=
 $ conntrack -D -p tcp --orig-src 10.0.2.10 --dport 443
 
 3. The next payment through app1 reuses its pooled connection
-{"timestamp":"2026-12-11T08:42:48.827+00:00","status":500,"error":"Internal Server Error","path":"/v1/payments"} status=500
-08:42:48.813980 wan0  In  IP 203.0.113.200.443 > 203.0.113.10.40110: Flags [R], seq 1383469792, win 0, length 0
-08:42:48.813983 pub0  Out IP 203.0.113.200.443 > 10.0.2.10.57964: Flags [R], seq 1383469792, win 0, length 0
+{"timestamp":"2026-12-11T09:50:39.332+00:00","status":500,"error":"Internal Server Error","path":"/v1/payments"} status=500
+09:50:39.307212 wan0  In  IP 203.0.113.200.443 > 203.0.113.10.40811: Flags [R], seq 855254917, win 0, length 0
+09:50:39.307218 pub0  Out IP 203.0.113.200.443 > 10.0.2.10.53226: Flags [R], seq 855254917, win 0, length 0
 java.io.IOException: HTTP/1.1 header parser received no bytes
 Caused by: java.io.IOException: HTTP/1.1 header parser received no bytes
 Caused by: java.net.SocketException: Connection reset
-NAT port before: 40863 · port the partner saw now: 40110
+NAT port before: 40055 · port the partner saw now: 40811
   CHECK OK    the payment fails: 500
   CHECK OK    the partner answers RST to a port it has never seen
   CHECK OK    the RST is translated back to app1's pooled connection
-  CHECK OK    the NAT used a different outside port than before (40863 -> 40110)
+  CHECK OK    the NAT used a different outside port than before (40055 -> 40811)
   CHECK OK    Java reports the reset
 
 4. Recovery: the next request opens a fresh connection
-{"id":"0bcf02ba-9715-4861-87d3-4652f0182710","status":"APPROVED","partner_ref":"ptr_bcfde0570d9e","served_by":"app1"} status=201
+{"id":"22fb829c-b4ed-4705-bf70-cd0d77e8cc29","status":"APPROVED","partner_ref":"ptr_89d54e23bc9b","served_by":"app1"} status=201
   CHECK OK    after the reset: payment 201 on a new connection
 ```
 </details>
@@ -1103,7 +1103,7 @@ NAT port before: 40863 · port the partner saw now: 40110
 
 ```text
 0. Before the break: one payment through app2, so app2 has a pooled (open) partner connection
-{"id":"4cf9dcc9-595a-49a0-be42-15987f602882","status":"APPROVED","partner_ref":"ptr_ca2afd76392e","served_by":"app2"} status=201 total=0.541162s
+{"id":"5f480fe8-f0e4-4ddb-a593-8dab7ed3adea","status":"APPROVED","partner_ref":"ptr_e2648f9e88fb","served_by":"app2"} status=201 total=0.785170s
 
 1. Break: the NAT now has only 5 outside ports (40995-40999)
 		oifname "wan0" ip saddr 10.0.0.0/16 meta l4proto { tcp, udp } counter packets 0 bytes 0 snat to 203.0.113.10:40995-40999 comment "source NAT, fixed port range (exercise: 5 ports)"
@@ -1113,18 +1113,18 @@ NAT entries using the 5 ports: 5
 
 3. A sixth, new connection
 $ curl --connect-timeout 5 https://api.partner.example/health     # from app3's network
-curl: (28) Connection timed out after 5006 milliseconds   (exit 28 after 5 s)
+curl: (28) Connection timed out after 5005 milliseconds   (exit 28 after 5 s)
 
 4. Payments during exhaustion (sent straight to one app server from the LB's network)
 app2 reuses its pooled connection, which already has a NAT port:
-{"id":"983d203e-013c-472a-bdb0-348cd9ea13f8","status":"APPROVED","partner_ref":"ptr_7aa96922d435","served_by":"app2"} status=201 total=0.006968s
+{"id":"9e19436e-c93b-435e-9530-f93199a8685c","status":"APPROVED","partner_ref":"ptr_3f20a877f08d","served_by":"app2"} status=201 total=0.012101s
 
 5. The NAT's own evidence: connections it could not translate
 $ conntrack -S      # per-CPU counters: insert_failed / drop rise when no outside port is free
-cpu=0   	found=1 insert_failed=0 drop=0 
-cpu=1   	found=1 insert_failed=0 drop=0 
-cpu=2   	found=0 insert_failed=0 drop=0 
-cpu=3   	found=0 insert_failed=5 drop=5 
+cpu=0   	found=0 insert_failed=0 drop=0 
+cpu=1   	found=0 insert_failed=5 drop=5 
+cpu=2   	found=1 insert_failed=0 drop=0 
+cpu=3   	found=0 insert_failed=0 drop=0 
   CHECK OK    all 5 outside ports are in use
   CHECK OK    the 6th new connection gets no answer: curl exit 28 (timeout)
   CHECK OK    app2, on its existing connection: payment still 201
@@ -1163,20 +1163,20 @@ _Lesson 1.5_
 ```text
 1. Six requests in a row
 $ for i in 1 2 3 4 5 6; do curl -s https://api.example.com/health; done
-{"served_by":"app3","status":"ok"}
-{"served_by":"app1","status":"ok"}
-{"served_by":"app2","status":"ok"}
-{"served_by":"app3","status":"ok"}
-{"served_by":"app1","status":"ok"}
-{"served_by":"app2","status":"ok"}
+{"status":"ok","served_by":"app3"}
+{"status":"ok","served_by":"app2"}
+{"status":"ok","served_by":"app1"}
+{"status":"ok","served_by":"app3"}
+{"status":"ok","served_by":"app2"}
+{"status":"ok","served_by":"app1"}
 
 2. The LB's log: which server took each one
-198.51.100.20:41438 0/0/0/2/2
-198.51.100.20:41450 0/0/0/2/2
-198.51.100.20:41452 0/0/0/2/2
-198.51.100.20:41464 0/0/0/2/2
-198.51.100.20:41478 0/0/0/1/2
-198.51.100.20:41480 0/0/0/2/2
+198.51.100.20:44012 1/0/0/2/3
+198.51.100.20:44024 1/0/0/2/3
+198.51.100.20:44040 1/0/0/2/3
+198.51.100.20:44042 0/0/0/2/2
+198.51.100.20:44044 0/0/0/3/3
+198.51.100.20:44050 0/0/0/3/3
   CHECK OK    all three app servers answered
   CHECK OK    no server took two requests in a row
 ```
@@ -1205,24 +1205,24 @@ $ for i in 1 2 3 4 5 6; do curl -s https://api.example.com/health; done
 app1=UP app2=UP app3=UP 
 
 2. Break: app2 stops
-after 8 s: app1=UP app2=DOWN app3=UP 
-Server be_app/app2 is DOWN, reason: Layer4 connection problem, info: "Connection refused", check duration: 0ms. 2 active and 0 backup servers left. 0 sessions active, 0 requeued, 0 remaining in queue.
-{"served_by":"app3","status":"ok"} 200
-{"served_by":"app1","status":"ok"} 200
-{"served_by":"app3","status":"ok"} 200
-{"served_by":"app1","status":"ok"} 200
-{"served_by":"app3","status":"ok"} 200
-{"served_by":"app1","status":"ok"} 200
+after 4 s: app1=UP app2=DOWN app3=UP 
+[WARNING]  (167) : Server be_app/app2 is DOWN, reason: Layer4 connection problem, info: "Connection refused", check duration: 0ms. 0 active and 0 backup servers left. 0 sessions active, 0 requeued, 0 remaining in queue.
+{"status":"ok","served_by":"app3"} 200
+{"status":"ok","served_by":"app1"} 200
+{"status":"ok","served_by":"app3"} 200
+{"status":"ok","served_by":"app1"} 200
+{"status":"ok","served_by":"app3"} 200
+{"status":"ok","served_by":"app1"} 200
   CHECK OK    the LB marked app2 DOWN
   CHECK OK    every request still answered 200
   CHECK OK    app2 got none of them
 
 3. Fix: app2 starts again; the LB puts it back after 2 good checks
 app1=UP app2=UP app3=UP 
-[WARNING]  (1185) : Server be_app/app2 is UP, reason: Layer7 check passed, code: 200, check duration: 2ms. 2 active and 0 backup servers online. 0 sessions requeued, 0 total in queue.
-{"served_by":"app3","status":"ok"}
-{"served_by":"app1","status":"ok"}
-{"served_by":"app2","status":"ok"}
+[WARNING]  (167) : Server be_app/app2 is UP, reason: Layer7 check passed, code: 200, check duration: 8ms. 3 active and 0 backup servers online. 0 sessions requeued, 0 total in queue.
+{"status":"ok","served_by":"app3"}
+{"status":"ok","served_by":"app2"}
+{"status":"ok","served_by":"app1"}
   CHECK OK    app2 serves traffic again
 ```
 </details>
@@ -1250,21 +1250,21 @@ app1=UP app2=UP app3=UP
 1. Setup: only app2 takes traffic (app1, app3 drained with the LB's runtime API); the partner answers after 4 s
 
 2. Case A: a fresh LB -> app2 connection (app2 has just restarted), app2 killed mid-request
-(partner log: request ex502-fresh-1796978478 is in flight; killing app2 now)
-user: status=502 total=0.507618s
-LB log: 198.51.100.20:37296 [11/Dec/2026:08:41:18.087] fe_https~ be_app/app2 0/0/0/-1/499 502 209 - - SH-- 1/1/0/0/0 0/0 {} "POST https://api.example.com/v1/payments HTTP/2.0"
+(partner log: request ex502-fresh-1796982547 is in flight; killing app2 now)
+user: status=502 total=0.981120s
+LB log: 198.51.100.20:35394 [11/Dec/2026:09:49:07.944] fe_https~ be_app/app2 1/0/0/-1/969 502 209 - - SH-- 1/1/0/0/0 0/0 {} "POST https://api.example.com/v1/payments HTTP/2.0"
   CHECK OK    A: the user gets 502 at once
   CHECK OK    A: LB log: 502 from app2, flags SH (server aborted while the LB waited for the response)
 
 3. Case B: the same crash, but the LB reuses a keep-alive connection to app2 (warmed by two requests)
-(partner log: request ex502-reused-1796978487 is in flight; killing app2 now)
-user: status=503 total=7.743429s
-LB log: 198.51.100.20:60014 [11/Dec/2026:08:41:28.533] fe_https~ be_app/app2 0/0/-1/-1/7021 503 217 - - SC-- 1/1/0/0/3 0/0 {} "POST https://api.example.com/v1/payments HTTP/2.0"
+(partner log: request ex502-reused-1796982556 is in flight; killing app2 now)
+user: status=503 total=7.733587s
+LB log: 198.51.100.20:51616 [11/Dec/2026:09:49:17.774] fe_https~ be_app/app2 0/0/-1/-1/7012 503 217 - - SC-- 1/1/0/0/3 0/0 {} "POST https://api.example.com/v1/payments HTTP/2.0"
   CHECK OK    B: the user gets 503 after the LB's retries (several seconds)
   CHECK OK    B: LB log: flags SC and 3 retries (it treated the dead reused connection like a connect failure)
 
 4. Fix: app2 starts, all servers back, partner normal
-status=201 total=0.511466s
+status=201 total=0.885071s
   CHECK OK    after the fix: payment 201
 (Same crash, two different errors in our tested HAProxy setup: what the user saw depended on whether the LB's
  connection was reused. Other load balancers, versions or retry settings can behave differently: check yours.)
@@ -1282,7 +1282,7 @@ status=201 total=0.511466s
 
 **Key commands:**
 
-- `curl -X POST https://api.example.com/v1/payments -H 'Idempotency-Key: ex504-1796978519' ...`
+- `curl -X POST https://api.example.com/v1/payments -H 'Idempotency-Key: ex504-1796982590' ...`
 
 **Checks (4 of 4 passed in the recorded run):**
 
@@ -1297,22 +1297,22 @@ status=201 total=0.511466s
 1. Break: the partner takes 15 s; the app's partner timeout is raised to 30 s (the LB still waits only 10 s)
 
 2. A payment
-$ curl -X POST https://api.example.com/v1/payments -H 'Idempotency-Key: ex504-1796978519' ...
+$ curl -X POST https://api.example.com/v1/payments -H 'Idempotency-Key: ex504-1796982590' ...
 <html><body><h1>504 Gateway Time-out</h1>
 The server didn't respond in time.
 </body></html>
 
-status=504 total=10.011004s
-LB log: 198.51.100.20:39222 [11/Dec/2026:08:41:59.180] fe_https~ be_app/app1 0/0/0/-1/10002 504 198 - - sH-- 1/1/0/0/0 0/0 {} "POST https://api.example.com/v1/payments HTTP/2.0"
+status=504 total=10.018500s
+LB log: 198.51.100.20:46782 [11/Dec/2026:09:49:50.873] fe_https~ be_app/app3 0/0/0/-1/10004 504 198 - - sH-- 1/1/0/0/0 0/0 {} "POST https://api.example.com/v1/payments HTTP/2.0"
 
 3. Meanwhile the app is still waiting for the partner. 6 s later, look at the database
-payment ex504-1796978519 in the database: APPROVED|t
+payment ex504-1796982590 in the database: APPROVED|t
   CHECK OK    the user gets 504 after about 10 s
   CHECK OK    the LB log shows 504 with termination flags sH (server timeout)
   CHECK OK    the payment was approved anyway (APPROVED, with a partner reference)
 
 4. Fix: partner fast again, app timeout back to 5 s
-status=201 total=0.467203s
+status=201 total=0.567181s
   CHECK OK    after the fix: payment 201
 ```
 </details>
@@ -1342,7 +1342,7 @@ status=201 total=0.467203s
 1. A payment with a forged header claiming to come from 192.0.2.66
 $ curl -H 'X-Forwarded-For: 192.0.2.66' -X POST https://api.example.com/v1/payments ...
 status=201
-app log: 08:42:45.604 INFO  payment - pay id=22715f08-ad61-45d3-816e-cef8870f9ad2 key=xff-1796978565 from=10.0.1.5 xff=192.0.2.66 xff_all=[192.0.2.66 | 198.51.100.20] pool_acquire_ms=165.73 db_insert_ms=42.76 partner_dns_ms=0.57 partner_ms=242.24 partner_attempts=1 partner_status=200 db_update_ms=5.78 status=201
+app log: 09:50:36.341 INFO  payment - pay id=d89aaa71-5914-4340-b1c3-cdb5fb8fd5e3 key=xff-1796982635 from=10.0.1.5 xff=192.0.2.66 xff_all=[192.0.2.66 | 198.51.100.20] pool_acquire_ms=256.42 db_insert_ms=68.60 partner_dns_ms=2.79 partner_ms=354.06 partner_attempts=1 partner_status=200 db_update_ms=8.66 status=201
   CHECK OK    getHeader() returns the forged value (192.0.2.66)
   CHECK OK    all header lines: the forged one first, then the real address our LB added
   CHECK OK    the connection itself still comes from the LB (10.0.1.5)
@@ -1370,11 +1370,11 @@ _Lessons 1.7 and 1.8_
 
 **Checks (5 of 5 passed in the recorded run):**
 
-- ✅ DNS: a resolver cache miss costs more than a hit (median 1.25 > 0.90 ms)
-- ✅ TLS handshake measured on every new connection (median 7.81 ms > 0)
+- ✅ DNS: a resolver cache miss costs more than a hit (median 1.38 > 0.94 ms)
+- ✅ TLS handshake measured on every new connection (median 7.86 ms > 0)
 - ✅ a reused connection opens no new connection (0 of 10)
-- ✅ DB: a new connection costs more than a pooled one (median 4.41 > 0.03 ms)
-- ✅ partner: a new connection costs more than a reused one (median 45.43 > 1.05 ms)
+- ✅ DB: a new connection costs more than a pooled one (median 4.14 > 0.02 ms)
+- ✅ partner: a new connection costs more than a reused one (median 46.52 > 1.44 ms)
 
 <details><summary>Real output of the recorded run</summary>
 
@@ -1382,32 +1382,32 @@ _Lessons 1.7 and 1.8_
 A. Client side: 10 repeats each (curl -w timings; the client has no DNS cache of its own, so every request asks the resolver)
 $ unbound-control flush api.example.com; curl -w '%{time_namelookup} ...' https://api.example.com/health   # x10
 $ curl https://api.example.com/health https://api.example.com/health   # two requests, one connection (x10)
-  DNS, resolver must fetch (cache flushed)       median 1.25 ms (min 1.18, max 2.07, n=10)
-  DNS, resolver has it cached                    median 0.90 ms (min 0.84, max 0.98, n=10)
-  TCP connect (new connection)                   median 0.15 ms (min 0.15, max 0.16, n=10)
-  TLS handshake (new connection)                 median 7.81 ms (min 7.74, max 8.05, n=10)
-  whole request, new connection                  median 11.07 ms (min 10.85, max 11.44, n=10)
-  whole request, reused connection               median 1.99 ms (min 1.78, max 2.89, n=10)
+  DNS, resolver must fetch (cache flushed)       median 1.38 ms (min 1.27, max 5.12, n=10)
+  DNS, resolver has it cached                    median 0.94 ms (min 0.82, max 1.15, n=10)
+  TCP connect (new connection)                   median 0.16 ms (min 0.13, max 0.22, n=10)
+  TLS handshake (new connection)                 median 7.86 ms (min 7.66, max 8.36, n=10)
+  whole request, new connection                  median 11.65 ms (min 10.93, max 11.86, n=10)
+  whole request, reused connection               median 2.20 ms (min 1.85, max 2.56, n=10)
   new connections opened by the second request of each pair: 0 of 10
 
 B. Inside app1, on a warm JVM (lab-only /admin/measure, 10 repeats each, after a warm-up round)
 $ curl -X POST http://10.0.2.10:8080/admin/measure?n=10     # from inside the network; the LB refuses /admin
-  DB: borrow a pooled connection (HikariCP)      median 0.03 ms (min 0.02, max 0.35, n=10)
-  DB: open a new connection (TCP + auth)         median 4.41 ms (min 3.86, max 5.41, n=10)
-  partner call, reused connection                median 1.05 ms (min 0.81, max 46.73, n=10)
-  partner call, new connection (Java: new client + TCP + TLS) median 45.43 ms (min 44.41, max 47.58, n=10)
+  DB: borrow a pooled connection (HikariCP)      median 0.02 ms (min 0.01, max 0.03, n=10)
+  DB: open a new connection (TCP + auth)         median 4.14 ms (min 3.49, max 5.55, n=10)
+  partner call, reused connection                median 1.44 ms (min 1.20, max 42.28, n=10)
+  partner call, new connection (Java: new client + TCP + TLS) median 46.52 ms (min 45.34, max 49.25, n=10)
 
 C. The partner connection from app1's network, broken down (curl -w, 10 repeats)
-  DNS (internal resolver)                        median 0.65 ms (min 0.60, max 0.85, n=10)
-  TCP connect, through core router + NAT         median 0.11 ms (min 0.10, max 0.12, n=10)
-  TLS handshake with the partner                 median 2.78 ms (min 2.63, max 2.88, n=10)
-  CHECK OK    DNS: a resolver cache miss costs more than a hit (median 1.25 > 0.90 ms)
-  CHECK OK    TLS handshake measured on every new connection (median 7.81 ms > 0)
+  DNS (internal resolver)                        median 0.78 ms (min 0.64, max 0.88, n=10)
+  TCP connect, through core router + NAT         median 0.13 ms (min 0.10, max 0.15, n=10)
+  TLS handshake with the partner                 median 2.86 ms (min 2.66, max 3.57, n=10)
+  CHECK OK    DNS: a resolver cache miss costs more than a hit (median 1.38 > 0.94 ms)
+  CHECK OK    TLS handshake measured on every new connection (median 7.86 ms > 0)
   CHECK OK    a reused connection opens no new connection (0 of 10)
-  CHECK OK    DB: a new connection costs more than a pooled one (median 4.41 > 0.03 ms)
-  CHECK OK    partner: a new connection costs more than a reused one (median 45.43 > 1.05 ms)
-(Compare B and C: on the network the partner's TCP + TLS take about 2.9 ms, yet a new Java
- connection costs about 45.43 ms. The rest is Java-side work: a new HttpClient sets up its own TLS context and
+  CHECK OK    DB: a new connection costs more than a pooled one (median 4.14 > 0.02 ms)
+  CHECK OK    partner: a new connection costs more than a reused one (median 46.52 > 1.44 ms)
+(Compare B and C: on the network the partner's TCP + TLS take about 3.0 ms, yet a new Java
+ connection costs about 46.52 ms. The rest is Java-side work: a new HttpClient sets up its own TLS context and
  threads. So a 'cold' partner call is mostly runtime cost here, not network cost.)
 (Each cost was measured on its own. Adding them up does not give the first-request time seen in M1: that
  also included the JVM warming up, which these measurements deliberately exclude.)
@@ -1431,9 +1431,9 @@ C. The partner connection from app1's network, broken down (curl -w, 10 repeats)
 **Checks (4 of 4 passed in the recorded run):**
 
 - ✅ every transfer used the protocol we asked for (verified per transfer)
-- ✅ HTTP/1.1: 5 % loss is slower than no loss (median 1521.00 vs 366.00 ms)
-- ✅ HTTP/2: 5 % loss is slower than no loss (median 5082.00 vs 663.00 ms)
-- ✅ HTTP/3: 5 % loss is slower than no loss (median 5781.00 vs 461.00 ms)
+- ✅ HTTP/1.1: 5 % loss is slower than no loss (median 935.00 vs 369.00 ms)
+- ✅ HTTP/2: 5 % loss is slower than no loss (median 3861.00 vs 572.00 ms)
+- ✅ HTTP/3: 5 % loss is slower than no loss (median 5708.00 vs 463.00 ms)
 
 <details><summary>Real output of the recorded run</summary>
 
@@ -1441,19 +1441,19 @@ C. The partner connection from app1's network, broken down (curl -w, 10 repeats)
 Setup: 10 objects x 100 KB, fetched in parallel by curl (HTTP/1.1: up to 6 connections, as browsers do; HTTP/2 and HTTP/3: one multiplexed connection). 5 repeats per cell.
 $ tc qdisc replace dev users0 root netem delay 20ms loss <L>%     # on the internet router, both directions
 $ curl --http1.1 | --http2 | --http3-only --parallel -w '%{http_version} %{num_connects}' <10 URLs>
-  loss 0%  HTTP/1.1  median 366.00 ms (min 320.00, max 375.00, n=5)   connections per load: 6
-  loss 0%  HTTP/2    median 663.00 ms (min 493.00, max 675.00, n=5)   connections per load: 1
-  loss 0%  HTTP/3    median 461.00 ms (min 436.00, max 477.00, n=5)   connections per load: 1
-  loss 2%  HTTP/1.1  median 634.00 ms (min 469.00, max 1415.00, n=5)   connections per load: 6
-  loss 2%  HTTP/2    median 1967.00 ms (min 1027.00, max 2684.00, n=5)   connections per load: 1
-  loss 2%  HTTP/3    median 1165.00 ms (min 511.00, max 3418.00, n=5)   connections per load: 1
-  loss 5%  HTTP/1.1  median 1521.00 ms (min 1194.00, max 11648.00, n=5)   connections per load: 6
-  loss 5%  HTTP/2    median 5082.00 ms (min 1724.00, max 5710.00, n=5)   connections per load: 1
-  loss 5%  HTTP/3    median 5781.00 ms (min 5258.00, max 7019.00, n=5)   connections per load: 1
+  loss 0%  HTTP/1.1  median 369.00 ms (min 341.00, max 379.00, n=5)   connections per load: 6
+  loss 0%  HTTP/2    median 572.00 ms (min 494.00, max 619.00, n=5)   connections per load: 1
+  loss 0%  HTTP/3    median 463.00 ms (min 451.00, max 471.00, n=5)   connections per load: 1
+  loss 2%  HTTP/1.1  median 592.00 ms (min 416.00, max 1481.00, n=5)   connections per load: 6
+  loss 2%  HTTP/2    median 2454.00 ms (min 739.00, max 3469.00, n=5)   connections per load: 1
+  loss 2%  HTTP/3    median 543.00 ms (min 470.00, max 2372.00, n=5)   connections per load: 1
+  loss 5%  HTTP/1.1  median 935.00 ms (min 518.00, max 1133.00, n=5)   connections per load: 6
+  loss 5%  HTTP/2    median 3861.00 ms (min 1855.00, max 5577.00, n=5)   connections per load: 1
+  loss 5%  HTTP/3    median 5708.00 ms (min 3526.00, max 7338.00, n=5)   connections per load: 1
   CHECK OK    every transfer used the protocol we asked for (verified per transfer)
-  CHECK OK    HTTP/1.1: 5 % loss is slower than no loss (median 1521.00 vs 366.00 ms)
-  CHECK OK    HTTP/2: 5 % loss is slower than no loss (median 5082.00 vs 663.00 ms)
-  CHECK OK    HTTP/3: 5 % loss is slower than no loss (median 5781.00 vs 461.00 ms)
+  CHECK OK    HTTP/1.1: 5 % loss is slower than no loss (median 935.00 vs 369.00 ms)
+  CHECK OK    HTTP/2: 5 % loss is slower than no loss (median 3861.00 vs 572.00 ms)
+  CHECK OK    HTTP/3: 5 % loss is slower than no loss (median 5708.00 vs 463.00 ms)
 (No winner is asserted. This compares the tested transfer strategies (HTTP/1.1 over 6 connections, HTTP/2 and
  HTTP/3 over 1), not the protocols in isolation, on this one lab path. Read it with what it cannot prove.)
 ```
@@ -1473,8 +1473,8 @@ $ curl --http1.1 | --http2 | --http3-only --parallel -w '%{http_version} %{num_c
 - ✅ A: two layers multiply: 3 x 3 = 9 calls per user action (180 = 180)
 - ✅ B: one bounded layer: 3 calls per user action (60 = 60)
 - ✅ C and D: backoff and jitter don't change the count, only the timing (60, 60)
-- ✅ C: without jitter every action waits almost the same time before retrying (spread 2.2 ms < 12 ms)
-- ✅ D: jitter spreads the waits widely (spread 30.1 ms > 20 ms, and more than twice C's 2.2 ms)
+- ✅ C: without jitter every action waits almost the same time before retrying (spread 5.1 ms < 12 ms)
+- ✅ D: jitter spreads the waits widely (spread 27.6 ms > 20 ms, and more than twice C's 5.1 ms)
 - ✅ after the fix: payment 201
 
 <details><summary>Real output of the recorded run</summary>
@@ -1483,32 +1483,32 @@ $ curl --http1.1 | --http2 | --http3-only --parallel -w '%{http_version} %{num_c
 Break: the partner fails every charge (500). 20 users pay at the same moment.
 
 A. Retry storm: the client retries (3 attempts, a new key each time) AND each app server retries the partner (3 attempts), no waiting
-  A. two retrying layers, no backoff                         partner calls: 180  (9.0 per user action) · busiest 25 ms of retries: 15 calls · spread over 616 ms
-      timeline (calls per 50 ms): 10 17 18 18 5 4 20 20 22 15 24 6 1 
-      wait before the first retry, per user action: mean 24 ms, spread (standard deviation) 21.7 ms
+  A. two retrying layers, no backoff                         partner calls: 180  (9.0 per user action) · busiest 25 ms of retries: 10 calls · spread over 895 ms
+      timeline (calls per 50 ms): 4 8 13 14 15 7 7 4 6 10 8 14 12 12 8 15 10 13 
+      wait before the first retry, per user action: mean 29 ms, spread (standard deviation) 24.6 ms
 
 B. One retrying layer: the client does not retry; the app retries, bounded (3 attempts), still no waiting
-  B. one layer, bounded                                      partner calls:  60  (3.0 per user action) · busiest 25 ms of retries: 12 calls · spread over 139 ms
-      timeline (calls per 50 ms): 34 18 8 
-      wait before the first retry, per user action: mean 28 ms, spread (standard deviation) 17.2 ms
+  B. one layer, bounded                                      partner calls:  60  (3.0 per user action) · busiest 25 ms of retries: 17 calls · spread over 197 ms
+      timeline (calls per 50 ms): 10 27 15 8 
+      wait before the first retry, per user action: mean 20 ms, spread (standard deviation) 15.2 ms
 
 C. + exponential backoff: wait 100 ms, then 200 ms
-  C. one layer + backoff (100, 200 ms)                       partner calls:  60  (3.0 per user action) · busiest 25 ms of retries: 11 calls · spread over 364 ms
-      timeline (calls per 50 ms): 16 4 14 6 0 0 14 6 
-      wait before the first retry, per user action: mean 104 ms, spread (standard deviation) 2.2 ms
+  C. one layer + backoff (100, 200 ms)                       partner calls:  60  (3.0 per user action) · busiest 25 ms of retries: 12 calls · spread over 396 ms
+      timeline (calls per 50 ms): 20 0 16 4 0 0 15 5 
+      wait before the first retry, per user action: mean 108 ms, spread (standard deviation) 5.1 ms
 
 D. + full jitter: wait a random time between 0 and the backoff
-  D. one layer + backoff + full jitter                       partner calls:  60  (3.0 per user action) · busiest 25 ms of retries:  9 calls · spread over 317 ms
-      timeline (calls per 50 ms): 24 12 7 5 6 5 1 
-      wait before the first retry, per user action: mean 64 ms, spread (standard deviation) 30.1 ms
+  D. one layer + backoff + full jitter                       partner calls:  60  (3.0 per user action) · busiest 25 ms of retries:  9 calls · spread over 325 ms
+      timeline (calls per 50 ms): 22 12 12 3 6 3 2 
+      wait before the first retry, per user action: mean 58 ms, spread (standard deviation) 27.6 ms
   CHECK OK    A: two layers multiply: 3 x 3 = 9 calls per user action (180 = 180)
   CHECK OK    B: one bounded layer: 3 calls per user action (60 = 60)
   CHECK OK    C and D: backoff and jitter don't change the count, only the timing (60, 60)
-  CHECK OK    C: without jitter every action waits almost the same time before retrying (spread 2.2 ms < 12 ms)
-  CHECK OK    D: jitter spreads the waits widely (spread 30.1 ms > 20 ms, and more than twice C's 2.2 ms)
+  CHECK OK    C: without jitter every action waits almost the same time before retrying (spread 5.1 ms < 12 ms)
+  CHECK OK    D: jitter spreads the waits widely (spread 27.6 ms > 20 ms, and more than twice C's 5.1 ms)
 
 Fix: partner healthy, retry policy back to the default (no retries)
-status=201 total=0.014941s
+status=201 total=0.015475s
   CHECK OK    after the fix: payment 201
 ```
 </details>
@@ -1542,7 +1542,7 @@ status=201 total=0.014941s
 
 2. Twelve payments arrive at app1 at once (straight from the LB's network; app1's pool has 10 connections)
 $ curl http://10.0.2.10:8080/admin/pool     # HikariCP's own counters
-{"waiting":2,"served_by":"app1","total":10,"active":10,"idle":0}
+{"idle":0,"waiting":2,"served_by":"app1","total":10,"active":10}
 $ SELECT state, wait_event_type, count(*) FROM pg_stat_activity WHERE usename='app' GROUP BY 1,2
  state  | wait_event_type | count 
 --------+-----------------+-------
@@ -1550,19 +1550,19 @@ $ SELECT state, wait_event_type, count(*) FROM pg_stat_activity WHERE usename='a
 (1 row)
 
 results:
-  status=201 total=10.734658
-  status=201 total=10.773913
-  status=201 total=10.777076
-  status=201 total=10.782219
-  status=201 total=10.787009
-  status=201 total=10.789436
-  status=201 total=10.801323
-  status=201 total=10.820753
-  status=201 total=10.840475
-  status=201 total=10.841310
-  status=500 total=3.028826
-  status=500 total=3.031719
-app1 log:   08:33:47.176 ERROR o.a.c.c.C.[.[.[.[dispatcherServlet] - Servlet.service() for servlet [dispatcherServlet] in context with path [] threw exception [Request processing failed: java.sql.SQLTransientConnectionException: app-pool - Connection is not available, request timed out after 3004ms (total=10, active=10, idle=0, waiting=0)] with root cause
+  status=201 total=10.661703
+  status=201 total=10.671220
+  status=201 total=10.675897
+  status=201 total=10.692898
+  status=201 total=10.693086
+  status=201 total=10.700225
+  status=201 total=10.705576
+  status=201 total=10.728565
+  status=201 total=10.781967
+  status=201 total=10.803797
+  status=500 total=3.043171
+  status=500 total=3.047138
+app1 log:   09:41:42.759 ERROR o.a.c.c.C.[.[.[.[dispatcherServlet] - Servlet.service() for servlet [dispatcherServlet] in context with path [] threw exception [Request processing failed: java.sql.SQLTransientConnectionException: app-pool - Connection is not available, request timed out after 3000ms (total=10, active=10, idle=0, waiting=0)] with root cause
 PostgreSQL: (no errors)
   CHECK OK    HikariCP saw all 10 connections active and requests waiting
   CHECK OK    requests beyond the pool failed with 500 after about 3 s
@@ -1607,19 +1607,19 @@ $ SHOW max_connections; SELECT usename, client_addr, count(*) FROM pg_stat_activ
 
 
 2. app2 starts, and needs its first database connection
-status=500 total=1.163328s
+status=500 total=1.179084s
 app2 log:
-  08:33:33.913 ERROR o.a.c.c.C.[.[.[.[dispatcherServlet] - Servlet.service() for servlet [dispatcherServlet] in context with path [] threw exception [Request processing failed: org.postgresql.util.PSQLException: FATAL: remaining connection slots are reserved for roles with the SUPERUSER attribute] with root cause
+  09:41:28.814 ERROR o.a.c.c.C.[.[.[.[dispatcherServlet] - Servlet.service() for servlet [dispatcherServlet] in context with path [] threw exception [Request processing failed: org.postgresql.util.PSQLException: FATAL: remaining connection slots are reserved for roles with the SUPERUSER attribute] with root cause
   org.postgresql.util.PSQLException: FATAL: remaining connection slots are reserved for roles with the SUPERUSER attribute
 PostgreSQL log:
-  2026-12-11 08:33:32.884 UTC [119] sqlstate=53300 FATAL:  remaining connection slots are reserved for roles with the SUPERUSER attribute
+  2026-12-11 09:41:27.782 UTC [112] sqlstate=53300 FATAL:  remaining connection slots are reserved for roles with the SUPERUSER attribute
   CHECK OK    PostgreSQL itself refused the connection: SQLSTATE 53300 in its own log
   CHECK OK    the refusal reason: the remaining slots are reserved for superusers
   CHECK OK    app2's error carries PostgreSQL's message (not just a pool timeout)
   CHECK OK    the payment through app2 failed (500)
 
 3. Fix: max_connections back to the default, database restarted, app2 and app3 back
-status=201 total=0.025207s
+status=201 total=0.581244s
   CHECK OK    after the fix: payment 201
 ```
 </details>
@@ -1650,16 +1650,16 @@ status=201 total=0.025207s
 Setup (as in lb-504): the partner takes 15 s, the app waits up to 30 s, the LB only 10 s
 
 1. A naive client: it gets 504, and retries with a NEW key (same user, same amount)
-first try  (naive-a-1796978283): status=504 total=10.011225s
-retry      (naive-b-1796978283): status=504 total=10.016524s
+first try  (naive-a-1796982344): status=504 total=10.011994s
+retry      (naive-b-1796982344): status=504 total=10.010478s
 database: 2 approved payments · partner charges: 1 + 1
   CHECK OK    naive retry: both attempts gave 504
   CHECK OK    naive retry: the user was charged TWICE (2 approved rows, 2 partner charges)
 
 2. A safe client: it gets 504, and retries with the SAME key
-first try:            status=504 total=10.013595s
-retry (still running): {"id":"0400f2f6-cb1f-4345-ad06-b71787d7f1c3","status":"PENDING","partner_ref":null,"replayed":true,"served_by":"app2","detail":"a request with this Idempotency-Key is still in progress; retry later"} status=409 total=0.015265s
-retry (after it ends): {"id":"0400f2f6-cb1f-4345-ad06-b71787d7f1c3","status":"APPROVED","partner_ref":"ptr_027b9f574a49","replayed":true,"served_by":"app3"} status=200 total=0.015139s
+first try:            status=504 total=10.012061s
+retry (still running): {"id":"ab01013b-5d72-42a8-b32d-ae673f001047","status":"PENDING","partner_ref":null,"replayed":true,"served_by":"app3","detail":"a request with this Idempotency-Key is still in progress; retry later"} status=409 total=0.015481s
+retry (after it ends): {"id":"ab01013b-5d72-42a8-b32d-ae673f001047","status":"APPROVED","partner_ref":"ptr_4c92d6b78aa1","replayed":true,"served_by":"app2"} status=200 total=0.015691s
   CHECK OK    first attempt: 504 from the LB
   CHECK OK    retry while the first is still running: 409, status PENDING, nothing charged again
   CHECK OK    retry after it finished: 200 with the original result (APPROVED, replayed)
@@ -1685,40 +1685,40 @@ Fix: partner normal, app timeout back to 5 s
 
 **Key commands:**
 
-- `curl -H 'traceparent: 00-a0db4411d6e99ef5245449ba9b13d07c-62106207cf222afb-01' -X POST https://api.example.com/v1/payments ...`
+- `curl -H 'traceparent: 00-e28474f12b7c0b479ba5fcaaca64314d-b3edf430c99abafd-01' -X POST https://api.example.com/v1/payments ...`
 
 **Checks (5 of 5 passed in the recorded run):**
 
 - ✅ the LB log carries the trace ID
 - ✅ Jaeger has the trace: request, database and partner-call spans (5 spans)
-- ✅ the app continued the client's trace: its request span's parent is the client's span (62106207cf222afb)
+- ✅ the app continued the client's trace: its request span's parent is the client's span (b3edf430c99abafd)
 - ✅ the partner received the same trace ID
-- ✅ the partner's parent span is exactly the app's partner-call span (c61006ee46428761 = c61006ee46428761)
+- ✅ the partner's parent span is exactly the app's partner-call span (872c6c7b9d6d4140 = 872c6c7b9d6d4140)
 
 <details><summary>Real output of the recorded run</summary>
 
 ```text
-1. The client starts a trace: traceparent = 00-a0db4411d6e99ef5245449ba9b13d07c-62106207cf222afb-01
-$ curl -H 'traceparent: 00-a0db4411d6e99ef5245449ba9b13d07c-62106207cf222afb-01' -X POST https://api.example.com/v1/payments ...
-status=201 total=0.064194s
+1. The client starts a trace: traceparent = 00-e28474f12b7c0b479ba5fcaaca64314d-b3edf430c99abafd-01
+$ curl -H 'traceparent: 00-e28474f12b7c0b479ba5fcaaca64314d-b3edf430c99abafd-01' -X POST https://api.example.com/v1/payments ...
+status=201 total=0.065134s
 
 2. The LB's log line (the trace ID is captured in {...})
-198.51.100.20:49422 [11/Dec/2026:08:44:17.155] fe_https~ be_app/app3 0/0/0/56/56 201 235 - - ---- 1/1/0/0/0 0/0 {00-a0db4411d6e99ef5245449ba9b13d07c-62106207cf222afb-01} "POST https://api.example.com/v1/payments HTTP/2.0"
+198.51.100.20:52716 [11/Dec/2026:09:52:08.607] fe_https~ be_app/app3 0/0/1/55/57 201 235 - - ---- 1/1/0/0/0 0/0 {00-e28474f12b7c0b479ba5fcaaca64314d-b3edf430c99abafd-01} "POST https://api.example.com/v1/payments HTTP/2.0"
 
-3. The app's spans, from Jaeger's API (also visible at http://localhost:16686/trace/a0db4411d6e99ef5245449ba9b13d07c)
-  +0 ms  54.6 ms  POST /v1/payments  [span e966e02e67d6d13d, parent 62106207cf222afb]
-  +1 ms  0.27 ms  payments  [span f63333d997dcbf94, parent e966e02e67d6d13d]
-  +1 ms  1.23 ms  INSERT payments.payments  [span 13e15c8a99eb6488, parent e966e02e67d6d13d]
-  +3 ms  48.94 ms  POST  [span c61006ee46428761, parent e966e02e67d6d13d]
-  +52 ms  0.88 ms  UPDATE payments.payments  [span f213f98a5b9d6ce3, parent e966e02e67d6d13d]
+3. The app's spans, from Jaeger's API (also visible at http://localhost:16686/trace/e28474f12b7c0b479ba5fcaaca64314d)
+  +0 ms  55.09 ms  POST /v1/payments  [span be5cfefe2f077ae5, parent b3edf430c99abafd]
+  +1 ms  0.25 ms  payments  [span 82cd349008206bef, parent be5cfefe2f077ae5]
+  +1 ms  1.24 ms  INSERT payments.payments  [span 9584738f6f0cc251, parent be5cfefe2f077ae5]
+  +3 ms  49.43 ms  POST  [span 872c6c7b9d6d4140, parent be5cfefe2f077ae5]
+  +52 ms  0.91 ms  UPDATE payments.payments  [span f226c666e565edc5, parent be5cfefe2f077ae5]
 
 4. The partner's log line
-08:44:17.167 partner: from 203.0.113.10:40558 "POST /v1/charge" 200 partner_ref=ptr_feaa6f24073a idempotency_key=trace-a0db4411d6e99ef5245449ba9b13d07c traceparent=00-a0db4411d6e99ef5245449ba9b13d07c-c61006ee46428761-01 bytes_in=90
+09:52:08.618 partner: from 203.0.113.10:40615 "POST /v1/charge" 200 partner_ref=ptr_f5051214c606 idempotency_key=trace-e28474f12b7c0b479ba5fcaaca64314d traceparent=00-e28474f12b7c0b479ba5fcaaca64314d-872c6c7b9d6d4140-01 bytes_in=90
   CHECK OK    the LB log carries the trace ID
   CHECK OK    Jaeger has the trace: request, database and partner-call spans (5 spans)
-  CHECK OK    the app continued the client's trace: its request span's parent is the client's span (62106207cf222afb)
+  CHECK OK    the app continued the client's trace: its request span's parent is the client's span (b3edf430c99abafd)
   CHECK OK    the partner received the same trace ID
-  CHECK OK    the partner's parent span is exactly the app's partner-call span (c61006ee46428761 = c61006ee46428761)
+  CHECK OK    the partner's parent span is exactly the app's partner-call span (872c6c7b9d6d4140 = 872c6c7b9d6d4140)
 (Gaps between spans, the LB's own time and the partner's internal time are not in the trace: see CANNOT PROVE.)
 ```
 </details>
@@ -1757,8 +1757,8 @@ _Lesson 1.6_
 1. BGP sessions on router A
 $ vtysh -c 'show bgp summary'
 Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
-10.255.0.2      4      64500      1824      1822       16    0    0 00:30:13            1        1 other region over
-10.255.1.2      4      64500      1776      1790       16    0    0 00:00:02            1        1 other region over
+10.255.0.2      4      64500       107       106        4    0    0 00:01:38            1        1 other region over
+10.255.1.2      4      64500        93        95        4    0    0 00:00:02            1        1 other region over
 
 2. The two paths to region B, and the chosen one (>)
 $ vtysh -c 'show ip bgp'
@@ -1767,7 +1767,7 @@ $ vtysh -c 'show ip bgp'
  *>i 10.1.0.0/16      10.255.1.2               0    200      0 i
  * i                  10.255.0.2               0    100      0 i
 $ ip route show 10.1.0.0/16     # what BGP installed in the kernel
-10.1.0.0/16 nhid 43 via 10.255.1.2 dev peer0 proto bgp metric 20 
+10.1.0.0/16 nhid 18 via 10.255.1.2 dev peer0 proto bgp metric 20 
 
 3. Real traffic: app1 -> region B's app
 hops: 10.0.2.1,10.0.1.20,10.255.1.2,10.1.1.10
@@ -1792,7 +1792,7 @@ hops: 10.0.2.1,10.0.1.20,10.255.1.2,10.1.1.10
 
 **Checks (6 of 6 passed in the recorded run):**
 
-- ✅ the outage was short (failed probes: 2, under 24 = 6 s)
+- ✅ the outage was short (failed probes: 3, under 24 = 6 s)
 - ✅ BGP logged the peering session going down (ADJCHANGE ... Down)
 - ✅ best path is now the VPN (10.255.0.2): the only path left, and best
 - ✅ traffic now goes through the tunnel: hop 3 is 10.255.0.2
@@ -1806,15 +1806,15 @@ hops: 10.0.2.1,10.0.1.20,10.255.1.2,10.1.1.10
 hops: 10.0.2.1,10.0.1.20,10.255.1.2,10.1.1.10
 
 2. Break: the peering link goes down; app1 asks region B every 0.25 s
-probes: 58 ok, 2 failed; outage 2.3 s (first to last failed probe)
-2026/12/11 08:32:52 BGP: [PXVXG-TFNNT] %ADJCHANGE: neighbor 10.255.1.2(rtr-b) in vrf default Down BGP Notification send
+probes: 57 ok, 3 failed; outage 3.5 s (first to last failed probe)
+2026/12/11 09:40:46 BGP: [PXVXG-TFNNT] %ADJCHANGE: neighbor 10.255.1.2(rtr-b) in vrf default Down BGP Notification send
 
 3. After: BGP's choice and the path
 Paths: (1 available, best #1, table default)
     10.255.0.2 from 10.255.0.2 (10.255.1.2)
       Origin IGP, metric 0, localpref 100, valid, internal, best (First path received)
 hops: 10.0.2.1,10.0.1.20,10.255.0.2,10.1.1.10
-  CHECK OK    the outage was short (failed probes: 2, under 24 = 6 s)
+  CHECK OK    the outage was short (failed probes: 3, under 24 = 6 s)
   CHECK OK    BGP logged the peering session going down (ADJCHANGE ... Down)
   CHECK OK    best path is now the VPN (10.255.0.2): the only path left, and best
   CHECK OK    traffic now goes through the tunnel: hop 3 is 10.255.0.2
@@ -1855,10 +1855,10 @@ hops: 10.0.2.1,10.0.1.20,10.255.1.2,10.1.1.10
 $ router bgp 64500 / no network 10.1.0.0/16     # on router B
 router A, show ip bgp 10.1.0.0/16: % Network not in table
 router A, kernel route: (none)
-10.255.0.2      4      64500      1828      1825       16    0    0 00:30:16            0        1 other region over
-10.255.1.2      4      64500      1781      1794       16    0    0 00:00:05            0        1 other region over
+10.255.0.2      4      64500       112       110        4    0    0 00:01:41            0        1 other region over
+10.255.1.2      4      64500        98        99        4    0    0 00:00:05            0        1 other region over
 $ curl -v http://10.1.1.10:8080/health     # from app1
-* connect to 10.1.1.10 port 8080 from 10.0.2.10 port 49890 failed: Network is unreachable
+* connect to 10.1.1.10 port 8080 from 10.0.2.10 port 56326 failed: Network is unreachable
 curl: (7) Failed to connect to 10.1.1.10 port 8080 after 0 ms: Could not connect to server
   CHECK OK    router A no longer has the prefix
   CHECK OK    and no kernel route for it
@@ -1898,7 +1898,7 @@ curl: (7) Failed to connect to 10.1.1.10 port 8080 after 0 ms: Could not connect
 
 ```text
 1. Over peering: a 1400-byte ping with don't-fragment set
-1408 bytes from 10.1.1.10: icmp_seq=1 ttl=61 time=0.115 ms
+1408 bytes from 10.1.1.10: icmp_seq=1 ttl=61 time=0.141 ms
 1 packets transmitted, 1 received, 0% packet loss, time 0ms
 
 2. Break: peering down, so traffic uses the VPN
@@ -1906,24 +1906,24 @@ hops: 10.0.2.1,10.0.1.20
 
 3. One request, captured outside the tunnel (wan0) and inside it (wg0) on router A
 outside (wan0):
-  08:44:26.279845 IP 203.0.113.30.51820 > 203.0.113.20.51820: UDP, length 112
-  08:44:26.279886 IP 203.0.113.20.51820 > 203.0.113.30.51820: UDP, length 112
-  08:44:26.280164 IP 203.0.113.30.51820 > 203.0.113.20.51820: UDP, length 96
-  08:44:26.280243 IP 203.0.113.20.51820 > 203.0.113.30.51820: UDP, length 96
+  09:52:17.717349 IP 203.0.113.20.51820 > 203.0.113.30.51820: UDP, length 112
+  09:52:17.719762 IP 203.0.113.30.51820 > 203.0.113.20.51820: UDP, length 112
+  09:52:17.719808 IP 203.0.113.30.51820 > 203.0.113.20.51820: UDP, length 96
+  09:52:17.719944 IP 203.0.113.20.51820 > 203.0.113.30.51820: UDP, length 96
 inside (wg0):
-  08:44:27.378646 IP 10.0.2.10.57810 > 10.1.1.10.8080: Flags [S], seq 2508860696, win 64240, options [mss 1460,sackOK,TS val 654136391 ecr 0,nop,wscale 7], length 0
-  08:44:27.378781 IP 10.1.1.10.8080 > 10.0.2.10.57810: Flags [S.], seq 2743462017, ack 2508860697, win 65160, options [mss 1460,sackOK,TS val 4225181084 ecr 654136391,nop,wscale 7], length 0
-  08:44:27.378805 IP 10.0.2.10.57810 > 10.1.1.10.8080: Flags [.], ack 1, win 502, options [nop,nop,TS val 654136391 ecr 4225181084], length 0
-  08:44:27.378825 IP 10.0.2.10.57810 > 10.1.1.10.8080: Flags [P.], seq 1:85, ack 1, win 502, options [nop,nop,TS val 654136391 ecr 4225181084], length 84: HTTP: GET /health HTTP/1.1
+  09:52:18.669051 IP 10.0.2.10.40044 > 10.1.1.10.8080: Flags [S], seq 3754305421, win 64240, options [mss 1460,sackOK,TS val 1855578855 ecr 0,nop,wscale 7], length 0
+  09:52:18.985533 IP 10.1.1.10.8080 > 10.0.2.10.38683: Flags [S.], seq 465303786, ack 2263743277, win 65160, options [mss 1460,sackOK,TS val 1492667622 ecr 1238179563,nop,wscale 7], length 0
+  09:52:18.985533 IP 10.1.1.10.8080 > 10.0.2.10.56559: Flags [S.], seq 1902967563, ack 2811180350, win 65160, options [mss 1460,sackOK,TS val 1492667622 ecr 1238179563,nop,wscale 7], length 0
+  09:52:18.985534 IP 10.1.1.10.8080 > 10.0.2.10.45637: Flags [S.], seq 2823121977, ack 818024582, win 65160, options [mss 1460,sackOK,TS val 1492667622 ecr 1238179563,nop,wscale 7], length 0
 $ wg show wg0
     endpoint: 203.0.113.30:51820
-    latest handshake: 1 minute, 36 seconds ago
-    transfer: 612.09 KiB received, 590.37 KiB sent
+    latest handshake: 1 minute, 1 second ago
+    transfer: 191.75 KiB received, 187.23 KiB sent
 
 4. The same 1400-byte don't-fragment ping, now through the tunnel
 From 10.0.1.20 icmp_seq=1 Frag needed and DF set (mtu = 1420)
 1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
-1392 bytes (1392 + 28 = 1420): 1400 bytes from 10.1.1.10: icmp_seq=1 ttl=61 time=0.253 ms
+1392 bytes (1392 + 28 = 1420): 1400 bytes from 10.1.1.10: icmp_seq=1 ttl=61 time=0.226 ms
 1 packets transmitted, 1 received, 0% packet loss, time 0ms
   CHECK OK    outside the tunnel: only UDP between the endpoints, port 51820
   CHECK OK    outside: no sign of the inner addresses (10.0.2.10, 10.1.1.10)
@@ -2001,7 +2001,7 @@ $ openssl s_client -connect 203.0.113.50:443 -servername api.example.com
  0 s:CN=api.example.com
  1 s:O=Pulse Lab (lab only), CN=Pulse Lab Intermediate CA
 Verify return code: 0 (ok)
-OK HTTP_2 200 {"served_by":"app1","status":"ok"}
+OK HTTP_2 200 {"status":"ok","served_by":"app1"}
   CHECK OK    confirm: depth 0 and 1 sent, verify return code 0
   CHECK OK    confirm: the Java client pays again
 ```
@@ -2036,7 +2036,7 @@ EVIDENCE, top-down
 1-3. Name, TCP, TLS: fine (the requests reach the LB and get an answer from an app)
 4. LB log, server and status for the 9 payments:    3 be_app/app1 201    3 be_app/app2 201    3 be_app/app3 500 
 5. app3 log: PSQLException: FATAL: remaining connection slots are reserved for roles with the SUPERUSER attribute
-6. PostgreSQL log: 2026-12-11 08:39:27.715 UTC [114] sqlstate=53300 FATAL:  remaining connection slots are reserved for roles with the SUPERUSER attribute
+6. PostgreSQL log: 2026-12-11 09:47:06.747 UTC [122] sqlstate=53300 FATAL:  remaining connection slots are reserved for roles with the SUPERUSER attribute
 7. Connections per app server: 10.0.2.10|10 10.0.2.11|10 ; max_connections = 23 (3 reserved for superusers)
 
 DIAGNOSIS: 3 servers x pool 10 = 30 connections wanted, but only 20 are available to the app role; app3 got none
@@ -2081,14 +2081,14 @@ Cleanup: max_connections and pool size back to the defaults
 
 ```text
 SYMPTOM: payments spin for 10 seconds, then fail
-status=504 total=10.013152s
+status=504 total=10.014850s
 
 EVIDENCE, top-down
 1-3. Name, TCP, TLS: fine (the client got a quick TLS connection and an HTTP answer from the LB)
-4. LB log: 198.51.100.20:42794 [11/Dec/2026:08:40:18.068] fe_https~ be_app/app1 1/0/0/-1/10004 504 198 - - sH-- 1/1/0/0/0 0/0 {} "POST https://api.example.com/v1/payments HTTP/2.0"
+4. LB log: 198.51.100.20:35036 [11/Dec/2026:09:48:06.343] fe_https~ be_app/app3 0/0/0/-1/10005 504 198 - - sH-- 1/1/0/0/0 0/0 {} "POST https://api.example.com/v1/payments HTTP/2.0"
 5. App servers' open connections to the partner, still waiting:
-   0      0      [::ffff:10.0.2.10]:45004 [::ffff:203.0.113.200]:443 
-6. Partner log: 08:40:18.518 partner: from 203.0.113.10:40151 "POST /v1/charge" waiting 25s (switch) idempotency_key=ex-1796978418037667000 traceparent=00-bf5592aaf220301a49294b468c949a48-4abfeafe8c09ff46-03
+   0      0      [::ffff:10.0.2.12]:35128 [::ffff:203.0.113.200]:443 
+6. Partner log: 09:48:07.065 partner: from 203.0.113.10:40894 "POST /v1/charge" waiting 25s (switch) idempotency_key=ex-1796982486219911000 traceparent=00-013acfde3f853d0642e9eda0cfcea575-571186643019e50c-03
 
 DIAGNOSIS: the partner is slow (25 s), the app's partner timeout is 120 s, and the LB gives up at 10 s: 504
   CHECK OK    symptom: 504 after about 10 s
@@ -2097,13 +2097,13 @@ DIAGNOSIS: the partner is slow (25 s), the app's partner timeout is 120 s, and t
   CHECK OK    the partner received the call and is slow (waiting 25 s)
 
 FIX: give the partner call a short timeout (3 s), so the app fails fast
-status=500 total=3.312459s
+status=500 total=3.482031s
 app log: HttpTimeoutException: request timed out
   CHECK OK    with the timeout: a clear error after about 3 s instead of a 504 at 10 s
   CHECK OK    the app log names the cause: HttpTimeoutException
 
 CONFIRM: when the partner recovers, payments succeed (the timeout stays in place)
-status=201 total=0.454408s
+status=201 total=0.650885s
   CHECK OK    confirm: payment 201
 
 Cleanup: the app's default partner timeout (5 s)
@@ -2137,8 +2137,8 @@ PREDICT: if the NAT stops, which of these still work? (a) the site's health page
 (Think: is the NAT on the inbound path, the outbound path, or both?)
 
 RUN: the NAT gateway stops
-(a) health:  status=200 total=0.010512s
-(b) payment: status=500 total=5.059213s
+(a) health:  status=200 total=0.010384s
+(b) payment: status=500 total=5.042425s
 app log: HttpTimeoutException: request timed out
 
 OBSERVE
@@ -2181,7 +2181,7 @@ RUN: app2 is killed
 
 OBSERVE
 128 requests, 0 not 200; last failure none s after the kill
-LB: [WARNING]  (1550) : Server be_app/app2 is DOWN, reason: Layer4 timeout, check duration: 2001ms. 2 active and 0
+LB: Server be_app/app2 is DOWN, reason: Layer4 timeout, check duration: 2005ms. 2 active and 0 backup servers left
 requests slower than 1 s that started right after the kill: 4 (slowest: 8.05 s); started 9 s or more after it: 0
   CHECK OK    the load really ran (128 requests)
   CHECK OK    the LB marked app2 DOWN
@@ -2221,7 +2221,7 @@ PREDICT: ns1 (the authoritative server) goes down. Can users still pay? For how 
 
 RUN: ns1 stops
 user's resolver: api.example.com.	300	IN	A	203.0.113.50
-payment: status=201 total=0.064233s
+payment: status=201 total=0.065323s
   CHECK OK    the cached answer is still served (TTL counting down)
   CHECK OK    payments still work
 
