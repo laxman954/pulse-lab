@@ -92,7 +92,7 @@ services:
     environment: { LAB_ROUTES: "default via 203.0.113.1" }
     entrypoint: ["/lab/net-init"]
     command: ["nsd", "-d", "-c", "/lab/dns/nsd.conf"]
-    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./config/dns:/lab/dns:ro]
+    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./config/dns:/lab/dns:ro, ./state/dns:/lab-state/dns:ro]
     networks:
       wan: { ipv4_address: 203.0.113.53, interface_name: wan0 }
 
@@ -129,27 +129,30 @@ services:
     hostname: lb
     environment: { LAB_ROUTES: "default via 203.0.113.1;10.0.0.0/16 via 10.0.1.1", LAB_NFT: /lab/nft/lb-edge.nft }
     entrypoint: ["/lab/net-init", "docker-entrypoint.sh"]
-    command: ["haproxy", "-f", "/lab/lb/haproxy.cfg"]
-    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./config/nft:/lab/nft:ro, ./config/lb:/lab/lb:ro, ./state/pki:/pki:ro]
+    command: ["haproxy", "-f", "/lab/lb/haproxy.cfg", "-f", "/lab-state/lb"]   # 2nd: exercise add-ons (empty normally)
+    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./config/nft:/lab/nft:ro, ./config/lb:/lab/lb:ro, ./state/pki:/pki:ro, ./state/lb:/lab-state/lb:ro]
     networks:
       wan: { ipv4_address: 203.0.113.50, interface_name: wan0 }
       pub: { ipv4_address: 10.0.1.5,     interface_name: pub0 }
     depends_on:
       app1: { condition: service_healthy }
+      app2: { condition: service_healthy }
+      app3: { condition: service_healthy }
 
-  app1:
+  app1: &app
     <<: *node
     image: pulse-lab/app:part-1
     build: images/app
     container_name: pulse-app1
     hostname: app1
-    environment:
+    environment: &app-env
       LAB_ROUTES: "default via 10.0.2.1"
       LAB_RUN_AS: app
       DB_URL: jdbc:postgresql://10.0.3.10:5432/payments
       DB_USER: app
       DB_PASSWORD: ${APP_DB_PASSWORD:?run ./lab up}
       PARTNER_URL: https://api.partner.example/v1/charge
+      PARTNER_TIMEOUT_MS: ${PARTNER_TIMEOUT_MS:-5000}   # the LB 504 exercise raises it above the LB's 10 s
       POOL_SIZE: "10"
       JAVA_OPTS: "-Xmx256m"
     entrypoint: ["/lab/net-init", "/srv/start.sh"]
@@ -163,6 +166,20 @@ services:
       retries: 40
     depends_on:
       db: { condition: service_healthy }
+
+  app2:
+    <<: *app
+    container_name: pulse-app2
+    hostname: app2
+    networks:
+      app: { ipv4_address: 10.0.2.11, interface_name: app0 }
+
+  app3:
+    <<: *app
+    container_name: pulse-app3
+    hostname: app3
+    networks:
+      app: { ipv4_address: 10.0.2.12, interface_name: app0 }
 
   db:
     <<: *node
@@ -201,7 +218,7 @@ services:
     environment: { LAB_ROUTES: "default via 203.0.113.1", PYTHONUNBUFFERED: "1" }
     entrypoint: ["/lab/net-init"]
     command: ["python", "/srv/partner.py"]
-    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./state/pki:/pki:ro]
+    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./state/pki:/pki:ro, ./state/partner-switch:/switch:ro]
     networks:
       wan: { ipv4_address: 203.0.113.200, interface_name: wan0 }
 
@@ -216,3 +233,15 @@ services:
     volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./state/pki:/pki:ro, ./config/dns/resolv-users.conf:/etc/resolv.conf:ro, ./captures:/captures]
     networks:
       users: { ipv4_address: 198.51.100.20, interface_name: users0 }
+
+  jclient:
+    <<: *node
+    image: pulse-lab/jclient:part-1
+    build: images/jclient
+    container_name: pulse-jclient
+    hostname: jclient
+    environment: { LAB_ROUTES: "default via 198.51.100.1" }
+    entrypoint: ["/lab/net-init", "/srv/start.sh"]
+    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./state/pki:/pki:ro, ./config/dns/resolv-users.conf:/etc/resolv.conf:ro]
+    networks:
+      users: { ipv4_address: 198.51.100.21, interface_name: users0 }

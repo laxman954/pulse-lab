@@ -5,7 +5,8 @@ cd "$(dirname "$0")"
 C="docker compose"
 
 prepare() {
-  mkdir -p state/pki captures
+  mkdir -p state/pki state/lb state/partner-switch captures
+  if [ ! -d state/dns ]; then mkdir -p state/dns && cp config/dns/*.zone state/dns/; fi   # zones the exercises may edit
   if [ ! -f .env ]; then   # lab-only random passwords, git-ignored
     printf 'POSTGRES_PASSWORD=%s\nAPP_DB_PASSWORD=%s\n' "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" > .env
     echo "lab: created .env (lab-only random passwords)"
@@ -32,6 +33,38 @@ case "${1:-help}" in
   verify)  exec scripts/verify.sh ;;
   doctor)  exec scripts/doctor.sh ;;
   pay)     exec scripts/pay.sh ;;
+  ex|break|fix)
+    shift_cmd=$1; name=${2:-}
+    if [ -z "$name" ] || [ "$name" = list ]; then
+      for f in exercises/[a-z]*.sh; do n=$(basename "$f" .sh); t=$(grep -m1 '^TITLE=' "$f" | cut -d'"' -f2); printf '  %-24s %s\n' "$n" "$t"; done; exit 0
+    fi
+    [ -f "exercises/$name.sh" ] || { echo "no exercise '$name' (./lab ex list)"; exit 1; }
+    set +eu +o pipefail   # exercises cause failures on purpose and check them
+    source exercises/_lib.sh; source "exercises/$name.sh"
+    case $shift_cmd in
+      break) do_break; echo "lab: '$name' broken. Investigate, then: ./lab fix $name" ;;
+      fix)   do_fix;   echo "lab: '$name' fixed" ;;
+      ex)
+        mkdir -p captures/m2
+        { printf '=== %s · %s\n=== %s\nPROVES: %s\nCANNOT PROVE: %s\n' "$name" "$SEGMENT" "$TITLE" "$PROVES" "$CANNOT"
+          do_run
+          printf '\n=== %s: %d checks OK, %d failed\n' "$name" "$CHECKS_PASS" "$CHECKS_FAIL"
+        } 2>&1 | tee >(sed 's/\x1b\[[0-9;]*m//g' > "captures/m2/$name.txt")
+        # A machine-readable copy of the same run (for reuse in guides and future interactive pages)
+        docker run --rm -v "$PWD/captures/m2:/m2" -e N="$name" -e T="$TITLE" -e S="$SEGMENT" -e P="$PROVES" -e C="$CANNOT" \
+          -e AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)" "pulse-lab/client:part-1" sh -c 'jq -n --rawfile out "/m2/$N.txt" \
+          "{exercise: env.N, title: env.T, segment: env.S, proves: env.P, cannot_prove: env.C, ran_at: env.AT, source: \"our lab · real output\",
+            commands: [\$out | split(\"\\n\")[] | select(startswith(\"\$ \")) | ltrimstr(\"\$ \")],
+            checks: [\$out | split(\"\\n\")[] | select(test(\"CHECK (OK|FAILED)\")) | {ok: test(\"CHECK OK\"), check: sub(\"^ *CHECK (OK|FAILED) *\"; \"\")}],
+            output: \$out}" > "/m2/$N.json"'
+        grep -q ' 0 failed$' "captures/m2/$name.txt" ;;
+    esac ;;
+  test)
+    pass=(); failn=()
+    for f in exercises/[a-z]*.sh; do n=$(basename "$f" .sh)
+      if ./lab ex "$n" >/dev/null 2>&1; then pass+=("$n"); echo "  PASS  $n"; else failn+=("$n"); echo "  FAIL  $n  (see captures/m2/$n.txt)"; fi
+    done
+    echo "lab test: ${#pass[@]} exercises passed, ${#failn[@]} failed"; [ ${#failn[@]} -eq 0 ] ;;
   sh)      exec docker exec -it "pulse-${2:-client}" sh ;;
   *) cat <<'USAGE'
 usage: ./lab <command>
@@ -43,6 +76,9 @@ usage: ./lab <command>
   doctor   check Docker and the kernel features the lab needs
   pay      send one payment and show what each component saw
   sh NAME  open a shell in a component (default: client)
+  ex list  list the exercises;  ex NAME  run one: break -> evidence -> fix -> confirm (saved to captures/m2/)
+  break NAME / fix NAME   break it yourself, investigate, then fix it
+  test     run every exercise and report
 USAGE
   ;;
 esac

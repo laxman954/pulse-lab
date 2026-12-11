@@ -89,8 +89,8 @@ public class PaymentApi {
             Map<String, Object> out = new LinkedHashMap<>(rows.get(0));
             out.put("replayed", true);
             out.put("served_by", servedBy);
-            log.info("pay key={} from={} xff={} replayed=true status=200", key, req.getRemoteAddr(),
-                    req.getHeader("X-Forwarded-For"));
+            log.info("pay key={} from={} xff={} xff_all={} replayed=true status=200", key, req.getRemoteAddr(),
+                    req.getHeader("X-Forwarded-For"), xffAll(req));
             return ResponseEntity.ok(out);
         }
 
@@ -111,8 +111,8 @@ public class PaymentApi {
                 status, ref, id);
         long t3 = System.nanoTime();
 
-        log.info("pay id={} key={} from={} xff={} db_insert_ms={} partner_ms={} partner_status={} db_update_ms={} status=201",
-                id, key, req.getRemoteAddr(), req.getHeader("X-Forwarded-For"),
+        log.info("pay id={} key={} from={} xff={} xff_all={} db_insert_ms={} partner_ms={} partner_status={} db_update_ms={} status=201",
+                id, key, req.getRemoteAddr(), req.getHeader("X-Forwarded-For"), xffAll(req),
                 ms(t1 - t0), ms(t2 - t1), resp.statusCode(), ms(t3 - t2));
 
         Map<String, Object> out = new LinkedHashMap<>();
@@ -121,6 +121,11 @@ public class PaymentApi {
         out.put("partner_ref", ref);
         out.put("served_by", servedBy);
         return ResponseEntity.status(201).body(out);
+    }
+
+    /** Every X-Forwarded-For header line, in order. getHeader() returns only the first one. */
+    private static String xffAll(HttpServletRequest req) {
+        return "[" + String.join(" | ", java.util.Collections.list(req.getHeaders("X-Forwarded-For"))) + "]";
     }
 
     private static long ms(long nanos) {

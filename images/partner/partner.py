@@ -2,16 +2,35 @@
 
 Synthetic data only. Logs who connected, so the lab can show the NAT's public
 address (203.0.113.10) arriving here instead of the app server's private address.
-Failure switches (slow / fail / reset / bad-chain) are added in M2-M3, after the M1 review.
+
+Failure switches: files in /switch (written by `lab break`, removed by `lab fix`), read on every request,
+so a switch takes effect immediately and the same switch always gives the same symptom.
+  /switch/slow   contains a number of seconds: wait that long before answering
+  /switch/fail   answer 500
+  /switch/reset  close the connection with SO_LINGER 0, so the kernel sends a real TCP RST (no response)
 """
 import json
+import os
+import socket
 import ssl
+import struct
 import sys
 import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ADDR = ("203.0.113.200", 443)
+
+
+SWITCH = "/switch"
+
+
+def switch(name):
+    path = os.path.join(SWITCH, name)
+    if not os.path.exists(path):
+        return None
+    with open(path) as f:
+        return f.read().strip() or "on"
 
 
 def log(msg):
@@ -43,22 +62,56 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != "/v1/charge":
             self._send(404, {"error": "not found"})
             return
+        src, port = self.client_address[:2]
+        key = self.headers.get("Idempotency-Key", "-")
+        if switch("reset"):
+            log(f'partner: from {src}:{port} "POST /v1/charge" -> RESET (switch) idempotency_key={key}')
+            self.connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+            self.connection.close()
+            self.close_connection = True
+            return
+        slow = switch("slow")
+        if slow:
+            log(f'partner: from {src}:{port} "POST /v1/charge" waiting {slow}s (switch) idempotency_key={key}')
+            time.sleep(float(slow))
+        if switch("fail"):
+            self._send(500, {"status": "error", "error": "partner unavailable"})
+            log(f'partner: from {src}:{port} "POST /v1/charge" 500 (switch) idempotency_key={key}')
+            return
         ref = "ptr_" + uuid.uuid4().hex[:12]
         self._send(200, {"status": "approved", "partner_ref": ref})
-        src, port = self.client_address[:2]
         log(f'partner: from {src}:{port} "POST /v1/charge" 200 partner_ref={ref} '
-            f'idempotency_key={self.headers.get("Idempotency-Key", "-")} bytes_in={len(body)}')
+            f'idempotency_key={key} bytes_in={len(body)}')
+
+    def finish(self):  # after a deliberate reset the socket is already closed
+        try:
+            super().finish()
+        except OSError:
+            pass
 
     def log_message(self, fmt, *args):  # our own log lines only
         pass
+
+
+class TLSServer(ThreadingHTTPServer):
+    """TLS handshake in each connection's own thread, so one slow or idle client can't block the others."""
+    daemon_threads = True
+
+    def finish_request(self, request, client_address):
+        request.settimeout(30)
+        try:
+            tls = self.ctx.wrap_socket(request, server_side=True)
+        except (ssl.SSLError, OSError):
+            return
+        self.RequestHandlerClass(tls, client_address, self)
 
 
 def main():
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.minimum_version = ssl.TLSVersion.TLSv1_2
     ctx.load_cert_chain("/pki/partner-chain.crt", "/pki/partner.key")
-    httpd = ThreadingHTTPServer(ADDR, Handler)
-    httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True)
+    httpd = TLSServer(ADDR, Handler)
+    httpd.ctx = ctx
     log(f"partner: listening on https://{ADDR[0]}:{ADDR[1]}")
     httpd.serve_forever()
 

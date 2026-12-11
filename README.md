@@ -2,7 +2,7 @@
 
 The "user taps Pay" system from the **Enterprise Backend Engineering** series, built as a real lab you can run, break and debug on your own machine.
 
-> **Status: Part 1, milestone M1 (walking skeleton).** The networks, routers, firewalls, NAT, DNS, load balancer, one app server, the database and the partner are working, and the topology is verified. The exercises (DNS, TLS, firewall, NAT, load balancer, connections, BGP/VPN, the three incidents) are added after the M1 review.
+> **Status: Part 1, milestone M2 (network exercises).** The enforced topology (M1) plus 25 break / fix exercises for DNS, TCP/TLS, firewalls, NAT and the load balancer, each checked automatically. Still to come: connections and retries (M3), BGP/VPN and the three incidents (M4).
 
 Everything is **lab-only**:
 - every name and address is from documentation-reserved ranges (`example.com`, RFC 5737, RFC 1918);
@@ -43,6 +43,11 @@ The full interface and route table is in the series' reference system.
 ./lab up       # build, create the lab's certificates, start, wait until a request succeeds end to end
 ./lab verify   # prove the topology: allowed paths work, prohibited paths fail the expected way
 ./lab pay      # one payment, and what DNS, the LB, the app, the NAT, the partner and the database saw
+./lab ex list  # the exercises
+./lab ex dns-servfail      # run one: break -> evidence (with checks) -> fix -> confirm; saved to captures/m2/
+./lab break tls-expired    # break it yourself, investigate with your own commands...
+./lab fix tls-expired      # ...then put it right
+./lab test     # every exercise, one after another
 ./lab sh lb    # a shell inside a component
 ./lab down     # stop (database kept)    ./lab reset   # remove everything, including keys and data
 ```
@@ -52,5 +57,6 @@ The full interface and route table is in the series' reference system.
 - `config/`: firewall rules (`nft/`), DNS zones and resolvers (`dns/`), the load balancer (`lb/`), the database (`db/`).
 - `images/`: the component images, including the Java 21 / Spring Boot payment API (`app/`) and the mock partner.
 - `scripts/`: `net-init` (routes at start-up, then drops admin rights), `verify`, `pay`, `doctor`, `certs`.
+- `exercises/`: one file per exercise. Each states what it **proves** and what it **cannot prove**, and has deterministic `break` / `fix` steps.
 
 Later parts of the series extend this lab without changing Part 1's addresses (tag `part-1`).
