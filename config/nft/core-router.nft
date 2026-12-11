@@ -1,0 +1,21 @@
+# Core router / firewall (pub0 = 10.0.1.1, app0 = 10.0.2.1, data0 = 10.0.3.1). Boundaries, not one box:
+# LB -> app :8080 only; app -> database :5432 only; app -> internet :443 via the NAT; everything else denied.
+flush ruleset
+table inet lab {
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+    ct state established,related counter accept comment "replies to allowed connections"
+    ct state invalid counter drop
+    iifname "pub0" oifname "app0" ip saddr 10.0.1.5 ip daddr 10.0.2.0/24 tcp dport 8080 counter accept comment "LB -> app :8080"
+    iifname "app0" oifname "data0" ip saddr 10.0.2.0/24 ip daddr 10.0.3.10 tcp dport 5432 counter accept comment "app -> database :5432"
+    iifname "app0" oifname "pub0" ip saddr 10.0.2.0/24 ip daddr 10.0.1.53 meta l4proto { tcp, udp } th dport 53 counter accept comment "app -> internal resolver :53"
+    iifname "app0" oifname "pub0" ip saddr 10.0.2.0/24 ip daddr != 10.0.0.0/8 tcp dport 443 counter accept comment "app -> internet :443 (via NAT)"
+    counter drop comment "everything else"
+  }
+  chain input {
+    type filter hook input priority filter; policy drop;
+    ct state established,related accept
+    iifname "lo" accept
+    icmp type echo-request accept
+  }
+}

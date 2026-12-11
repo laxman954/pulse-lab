@@ -1,0 +1,6 @@
+$ORIGIN example.com.
+$TTL 300
+@    IN SOA ns1.example.com. hostmaster.example.com. ( 2026121101 3600 600 604800 60 )
+     IN NS  ns1.example.com.
+ns1  IN A   203.0.113.53
+api  IN A   203.0.113.50

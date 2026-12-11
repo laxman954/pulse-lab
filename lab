@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# pulse-lab: one command for each workflow.
+set -euo pipefail
+cd "$(dirname "$0")"
+C="docker compose"
+
+prepare() {
+  mkdir -p state/pki captures
+  if [ ! -f .env ]; then   # lab-only random passwords, git-ignored
+    printf 'POSTGRES_PASSWORD=%s\nAPP_DB_PASSWORD=%s\n' "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" > .env
+    echo "lab: created .env (lab-only random passwords)"
+  fi
+  $C build -q
+  docker run --rm -v "$PWD/state/pki:/pki" -v "$PWD/scripts:/lab/scripts:ro" pulse-lab/client:part-1 bash /lab/scripts/certs.sh
+}
+
+case "${1:-help}" in
+  up)
+    prepare
+    t0=$(date +%s)
+    $C up -d --wait --wait-timeout 180
+    # Ready = a real request succeeds end to end (client -> DNS -> LB -> app -> database).
+    until docker exec pulse-client curl -fsS -o /dev/null --max-time 3 https://api.example.com/health 2>/dev/null; do
+      [ $(( $(date +%s) - t0 )) -gt 180 ] && { echo "lab: not ready after 180 s"; exit 1; }
+      sleep 1
+    done
+    echo "lab: up and answering end to end in $(( $(date +%s) - t0 )) s (containers start -> first successful request)"
+    ;;
+  down)    $C down ;;
+  reset)   $C down -v --remove-orphans; rm -rf state captures; echo "lab: reset (containers, database, keys, captures removed; .env kept)" ;;
+  status)  $C ps --format 'table {{.Name}}\t{{.Status}}' ;;
+  verify)  exec scripts/verify.sh ;;
+  doctor)  exec scripts/doctor.sh ;;
+  pay)     exec scripts/pay.sh ;;
+  sh)      exec docker exec -it "pulse-${2:-client}" sh ;;
+  *) cat <<'USAGE'
+usage: ./lab <command>
+  up       build if needed, create keys/certificates, start everything, wait until a request succeeds
+  down     stop and remove the containers (database data kept)
+  reset    remove containers, database, keys and captures
+  status   list components and their state
+  verify   prove the topology: every allowed path works, every prohibited path fails
+  doctor   check Docker and the kernel features the lab needs
+  pay      send one payment and show what each component saw
+  sh NAME  open a shell in a component (default: client)
+USAGE
+  ;;
+esac

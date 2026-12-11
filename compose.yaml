@@ -1,0 +1,218 @@
+# pulse-lab, Part 1: the "user taps Pay" system from the Enterprise Backend Engineering series, for real.
+# Every address comes from the series' reference system (documentation-only ranges, RFC 5737 / RFC 1918).
+# Every network is internal: nothing in the lab can reach the real internet, and nothing outside can reach in.
+# Docker's own bridge gateway on each network is moved to .254 and never used as a route: our routers are the routers.
+name: pulse-lab
+
+x-node: &node
+  init: true
+  restart: unless-stopped
+  cap_add: [NET_ADMIN]          # only for net-init; dropped before the service starts (routers keep it)
+  volumes:
+    - ./scripts/net-init.sh:/lab/net-init:ro
+
+x-router: &router
+  <<: *node
+  image: pulse-lab/router:part-1
+  build: images/netbase
+  command: ["sleep", "infinity"]
+  sysctls:
+    net.ipv4.ip_forward: 1
+    net.ipv4.conf.all.send_redirects: 0
+    net.ipv4.conf.default.send_redirects: 0
+
+networks:
+  users:   # "the internet, user side"
+    internal: true
+    driver_opts: { com.docker.network.bridge.name: pl-users, com.docker.network.bridge.gateway_mode_ipv4: isolated }
+    ipam: { config: [ { subnet: 198.51.100.0/24, gateway: 198.51.100.254 } ] }
+  wan:     # "the internet, our side"
+    internal: true
+    driver_opts: { com.docker.network.bridge.name: pl-wan, com.docker.network.bridge.gateway_mode_ipv4: isolated }
+    ipam: { config: [ { subnet: 203.0.113.0/24, gateway: 203.0.113.254 } ] }
+  pub:     # public subnet
+    internal: true
+    driver_opts: { com.docker.network.bridge.name: pl-pub, com.docker.network.bridge.gateway_mode_ipv4: isolated }
+    ipam: { config: [ { subnet: 10.0.1.0/24, gateway: 10.0.1.254 } ] }
+  app:     # private subnet: app servers
+    internal: true
+    driver_opts: { com.docker.network.bridge.name: pl-app, com.docker.network.bridge.gateway_mode_ipv4: isolated }
+    ipam: { config: [ { subnet: 10.0.2.0/24, gateway: 10.0.2.254 } ] }
+  data:    # private data subnet: database
+    internal: true
+    driver_opts: { com.docker.network.bridge.name: pl-data, com.docker.network.bridge.gateway_mode_ipv4: isolated }
+    ipam: { config: [ { subnet: 10.0.3.0/24, gateway: 10.0.3.254 } ] }
+
+volumes:
+  dbdata:
+
+services:
+  # ---------------------------------------------------------------- routers
+  inet-router:
+    <<: *router
+    container_name: pulse-inet-router
+    hostname: inet-router
+    environment: { LAB_NFT: /lab/nft/inet-router.nft, LAB_KEEP_NET_ADMIN: "1" }
+    entrypoint: ["/lab/net-init"]
+    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./config/nft:/lab/nft:ro]
+    networks:
+      users: { ipv4_address: 198.51.100.1, interface_name: users0 }
+      wan:   { ipv4_address: 203.0.113.1,  interface_name: wan0 }
+
+  core-router:
+    <<: *router
+    container_name: pulse-core-router
+    hostname: core-router
+    environment: { LAB_ROUTES: "default via 10.0.1.10", LAB_NFT: /lab/nft/core-router.nft, LAB_KEEP_NET_ADMIN: "1" }
+    entrypoint: ["/lab/net-init"]
+    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./config/nft:/lab/nft:ro]
+    networks:
+      pub:  { ipv4_address: 10.0.1.1, interface_name: pub0 }
+      app:  { ipv4_address: 10.0.2.1, interface_name: app0 }
+      data: { ipv4_address: 10.0.3.1, interface_name: data0 }
+
+  nat:
+    <<: *router
+    container_name: pulse-nat
+    hostname: nat
+    environment: { LAB_ROUTES: "default via 203.0.113.1;10.0.0.0/16 via 10.0.1.1", LAB_NFT: /lab/nft/nat.nft, LAB_KEEP_NET_ADMIN: "1" }
+    entrypoint: ["/lab/net-init"]
+    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./config/nft:/lab/nft:ro]
+    networks:
+      pub: { ipv4_address: 10.0.1.10,   interface_name: pub0 }
+      wan: { ipv4_address: 203.0.113.10, interface_name: wan0 }
+
+  # ---------------------------------------------------------------- DNS
+  dns-auth:
+    <<: *node
+    image: pulse-lab/dns:part-1
+    build: images/dns
+    container_name: pulse-dns-auth
+    hostname: ns1
+    environment: { LAB_ROUTES: "default via 203.0.113.1" }
+    entrypoint: ["/lab/net-init"]
+    command: ["nsd", "-d", "-c", "/lab/dns/nsd.conf"]
+    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./config/dns:/lab/dns:ro]
+    networks:
+      wan: { ipv4_address: 203.0.113.53, interface_name: wan0 }
+
+  resolver:
+    <<: *node
+    image: pulse-lab/dns:part-1
+    container_name: pulse-resolver
+    hostname: resolver
+    environment: { LAB_ROUTES: "default via 198.51.100.1" }
+    entrypoint: ["/lab/net-init"]
+    command: ["unbound", "-d", "-c", "/lab/dns/unbound-users.conf"]
+    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./config/dns:/lab/dns:ro]
+    networks:
+      users: { ipv4_address: 198.51.100.53, interface_name: users0 }
+
+  resolver-internal:
+    <<: *node
+    image: pulse-lab/dns:part-1
+    container_name: pulse-resolver-internal
+    hostname: resolver-internal
+    environment: { LAB_ROUTES: "default via 10.0.1.10;10.0.0.0/16 via 10.0.1.1" }
+    entrypoint: ["/lab/net-init"]
+    command: ["unbound", "-d", "-c", "/lab/dns/unbound-internal.conf"]
+    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./config/dns:/lab/dns:ro]
+    networks:
+      pub: { ipv4_address: 10.0.1.53, interface_name: pub0 }
+
+  # ---------------------------------------------------------------- our system
+  lb:
+    <<: *node
+    image: pulse-lab/lb:part-1
+    build: images/lb
+    container_name: pulse-lb
+    hostname: lb
+    environment: { LAB_ROUTES: "default via 203.0.113.1;10.0.0.0/16 via 10.0.1.1", LAB_NFT: /lab/nft/lb-edge.nft }
+    entrypoint: ["/lab/net-init", "docker-entrypoint.sh"]
+    command: ["haproxy", "-f", "/lab/lb/haproxy.cfg"]
+    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./config/nft:/lab/nft:ro, ./config/lb:/lab/lb:ro, ./state/pki:/pki:ro]
+    networks:
+      wan: { ipv4_address: 203.0.113.50, interface_name: wan0 }
+      pub: { ipv4_address: 10.0.1.5,     interface_name: pub0 }
+    depends_on:
+      app1: { condition: service_healthy }
+
+  app1:
+    <<: *node
+    image: pulse-lab/app:part-1
+    build: images/app
+    container_name: pulse-app1
+    hostname: app1
+    environment:
+      LAB_ROUTES: "default via 10.0.2.1"
+      LAB_RUN_AS: app
+      DB_URL: jdbc:postgresql://10.0.3.10:5432/payments
+      DB_USER: app
+      DB_PASSWORD: ${APP_DB_PASSWORD:?run ./lab up}
+      PARTNER_URL: https://api.partner.example/v1/charge
+      POOL_SIZE: "10"
+      JAVA_OPTS: "-Xmx256m"
+    entrypoint: ["/lab/net-init", "/srv/start.sh"]
+    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./state/pki:/pki:ro, ./config/dns/resolv-internal.conf:/etc/resolv.conf:ro]
+    networks:
+      app: { ipv4_address: 10.0.2.10, interface_name: app0 }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 3s
+      timeout: 2s
+      retries: 40
+    depends_on:
+      db: { condition: service_healthy }
+
+  db:
+    <<: *node
+    image: pulse-lab/db:part-1
+    build: images/db
+    container_name: pulse-db
+    hostname: db
+    environment:
+      LAB_ROUTES: "default via 10.0.3.1"
+      POSTGRES_DB: payments
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./lab up}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?run ./lab up}
+    entrypoint: ["/lab/net-init", "docker-entrypoint.sh"]
+    command: ["postgres", "-c", "hba_file=/lab/db/pg_hba.conf", "-c", "listen_addresses=10.0.3.10",
+              "-c", "log_connections=on", "-c", "log_disconnections=on"]
+    volumes:
+      - ./scripts/net-init.sh:/lab/net-init:ro
+      - ./config/db:/lab/db:ro
+      - ./config/db/01-init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
+      - dbdata:/var/lib/postgresql/data
+    networks:
+      data: { ipv4_address: 10.0.3.10, interface_name: data0 }
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-h", "10.0.3.10", "-U", "postgres"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  # ---------------------------------------------------------------- the outside world
+  partner:
+    <<: *node
+    image: pulse-lab/partner:part-1
+    build: images/partner
+    container_name: pulse-partner
+    hostname: partner
+    environment: { LAB_ROUTES: "default via 203.0.113.1", PYTHONUNBUFFERED: "1" }
+    entrypoint: ["/lab/net-init"]
+    command: ["python", "/srv/partner.py"]
+    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./state/pki:/pki:ro]
+    networks:
+      wan: { ipv4_address: 203.0.113.200, interface_name: wan0 }
+
+  client:
+    <<: *node
+    image: pulse-lab/client:part-1
+    build: images/client
+    container_name: pulse-client
+    hostname: client
+    environment: { LAB_ROUTES: "default via 198.51.100.1" }
+    entrypoint: ["/lab/net-init", "/usr/local/bin/client-start"]
+    volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./state/pki:/pki:ro, ./config/dns/resolv-users.conf:/etc/resolv.conf:ro, ./captures:/captures]
+    networks:
+      users: { ipv4_address: 198.51.100.20, interface_name: users0 }

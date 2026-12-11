@@ -1,0 +1,21 @@
+# Internet router (users0 = 198.51.100.1, wan0 = 203.0.113.1).
+# The user side may reach ONLY our public services. The partner and the NAT's public side are not reachable from here.
+flush ruleset
+table inet lab {
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+    ct state established,related counter accept comment "replies to allowed connections"
+    ct state invalid counter drop
+    iifname "users0" oifname "wan0" ip daddr 203.0.113.50 tcp dport 443 counter accept comment "users -> LB https (TCP)"
+    iifname "users0" oifname "wan0" ip daddr 203.0.113.50 udp dport 443 counter accept comment "users -> LB http3 (QUIC/UDP)"
+    iifname "users0" oifname "wan0" ip daddr 203.0.113.53 meta l4proto { tcp, udp } th dport 53 counter accept comment "users -> authoritative DNS"
+    iifname "users0" oifname "wan0" ip daddr { 203.0.113.50, 203.0.113.53 } icmp type echo-request counter accept comment "ping public services"
+    counter drop comment "everything else"
+  }
+  chain input {
+    type filter hook input priority filter; policy drop;
+    ct state established,related accept
+    iifname "lo" accept
+    icmp type echo-request accept
+  }
+}

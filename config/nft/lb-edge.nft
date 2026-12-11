@@ -1,0 +1,13 @@
+# Load balancer's own edge rules (like a security group): from the internet, only :443 (TCP for HTTP/1.1 and 2, UDP for HTTP/3).
+# Loaded at start-up by net-init; NET_ADMIN is then dropped, so HAProxy cannot change them.
+flush ruleset
+table inet edge {
+  chain input {
+    type filter hook input priority filter; policy drop;
+    ct state established,related accept comment "replies (incl. health checks to the app servers)"
+    iifname "lo" accept
+    iifname "wan0" meta l4proto { tcp, udp } th dport 443 counter accept comment "internet -> :443"
+    iifname "wan0" icmp type echo-request counter accept
+    counter drop comment "everything else"
+  }
+}

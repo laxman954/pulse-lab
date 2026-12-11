@@ -1,0 +1,9 @@
+# Never committed: generated keys and certificates, secrets, packet captures, logs.
+state/
+captures/
+.env
+*.pcap
+*.pcapng
+*.key
+*.pem
+sslkeylog*

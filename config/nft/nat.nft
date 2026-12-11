@@ -1,0 +1,25 @@
+# NAT gateway (pub0 = 10.0.1.10, wan0 = 203.0.113.10). Outbound only: nothing new is accepted from wan0.
+flush ruleset
+table inet lab {
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+    ct state established,related counter accept comment "replies to translated connections"
+    ct state invalid counter drop
+    iifname "pub0" oifname "wan0" ip saddr 10.0.2.0/24 tcp dport 443 counter accept comment "app servers -> internet :443"
+    iifname "pub0" oifname "wan0" ip saddr 10.0.1.53 meta l4proto { tcp, udp } th dport 53 counter accept comment "internal resolver -> internet DNS"
+    counter drop comment "everything else, including anything new from wan0"
+  }
+  chain input {
+    type filter hook input priority filter; policy drop;
+    ct state established,related accept
+    iifname "lo" accept
+    iifname "pub0" icmp type echo-request accept
+  }
+}
+table ip nat {
+  chain postrouting {
+    type nat hook postrouting priority srcnat; policy accept;
+    oifname "wan0" ip saddr 10.0.0.0/16 meta l4proto { tcp, udp } counter snat to 203.0.113.10:40000-40999 comment "source NAT, fixed port range"
+    oifname "wan0" ip saddr 10.0.0.0/16 counter snat to 203.0.113.10 comment "source NAT, other protocols"
+  }
+}
