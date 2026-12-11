@@ -2,7 +2,7 @@
 
 The "user taps Pay" system from the **Enterprise Backend Engineering** series, built as a real lab you can run, break and debug on your own machine.
 
-> **Status: Part 1, milestone M2 (network exercises).** The enforced topology (M1) plus 25 break / fix exercises for DNS, TCP/TLS, firewalls, NAT and the load balancer, each checked automatically. Still to come: connections and retries (M3), BGP/VPN and the three incidents (M4).
+> **Status: Part 1, milestone M3 (application exercises).** The enforced topology (M1), 25 network exercises (M2) and 7 application exercises (M3: cold vs warm, HTTP versions under loss, retries, the two pool failures, idempotency, tracing), each checked automatically. Still to come: BGP/VPN and the three incidents (M4). Tracing UI: http://localhost:16686 (Jaeger, local only).
 
 Everything is **lab-only**:
 - every name and address is from documentation-reserved ranges (`example.com`, RFC 5737, RFC 1918);
@@ -44,7 +44,7 @@ The full interface and route table is in the series' reference system.
 ./lab verify   # prove the topology: allowed paths work, prohibited paths fail the expected way
 ./lab pay      # one payment, and what DNS, the LB, the app, the NAT, the partner and the database saw
 ./lab ex list  # the exercises
-./lab ex dns-servfail      # run one: break -> evidence (with checks) -> fix -> confirm; saved to captures/m2/
+./lab ex dns-servfail      # run one: break -> evidence (with checks) -> fix -> confirm; saved to captures/exercises/
 ./lab break tls-expired    # break it yourself, investigate with your own commands...
 ./lab fix tls-expired      # ...then put it right
 ./lab test     # every exercise, one after another
@@ -63,3 +63,6 @@ Later parts of the series extend this lab without changing Part 1's addresses (t
 
 ## Licence
 MIT (see `LICENSE`). Lab use only: documentation addresses, synthetic data, keys generated locally.
+
+## Troubleshooting
+- **After `git pull`, `git rebase` or a branch switch, run `docker compose up -d --force-recreate`** (or `./lab down && ./lab up`). Some configuration files are mounted into containers one file at a time; git replaces those files, and a running container keeps seeing the old, deleted copy (symptom: e.g. "Could not resolve host", because `/etc/resolv.conf` disappeared inside the client).

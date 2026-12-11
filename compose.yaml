@@ -38,6 +38,8 @@ networks:
     internal: true
     driver_opts: { com.docker.network.bridge.name: pl-app, com.docker.network.bridge.gateway_mode_ipv4: isolated }
     ipam: { config: [ { subnet: 10.0.2.0/24, gateway: 10.0.2.254 } ] }
+  mgmt:    # operator access only: Jaeger's web UI, published on 127.0.0.1 (NOT part of the taught system)
+    driver_opts: { com.docker.network.bridge.name: pl-mgmt }
   data:    # private data subnet: database
     internal: true
     driver_opts: { com.docker.network.bridge.name: pl-data, com.docker.network.bridge.gateway_mode_ipv4: isolated }
@@ -154,7 +156,13 @@ services:
       PARTNER_URL: https://api.partner.example/v1/charge
       PARTNER_TIMEOUT_MS: ${PARTNER_TIMEOUT_MS:-5000}   # the LB 504 exercise raises it above the LB's 10 s
       POOL_SIZE: "10"
-      JAVA_OPTS: "-Xmx256m"
+      JAVA_OPTS: "-Xmx256m -javaagent:/srv/otel-javaagent.jar"
+      # Tracing (M3): spans go to Jaeger in the app subnet; a client's traceparent header is continued
+      OTEL_SERVICE_NAME: payment-api
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://10.0.2.100:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
     entrypoint: ["/lab/net-init", "/srv/start.sh"]
     volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./state/pki:/pki:ro, ./config/dns/resolv-internal.conf:/etc/resolv.conf:ro]
     networks:
@@ -194,7 +202,8 @@ services:
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?run ./lab up}
     entrypoint: ["/lab/net-init", "docker-entrypoint.sh"]
     command: ["postgres", "-c", "hba_file=/lab/db/pg_hba.conf", "-c", "listen_addresses=10.0.3.10",
-              "-c", "log_connections=on", "-c", "log_disconnections=on"]
+              "-c", "log_connections=on", "-c", "log_disconnections=on",
+              "-c", "log_line_prefix=%m [%p] sqlstate=%e "]   # every log line carries its SQLSTATE code
     volumes:
       - ./scripts/net-init.sh:/lab/net-init:ro
       - ./config/db:/lab/db:ro
@@ -203,7 +212,7 @@ services:
     networks:
       data: { ipv4_address: 10.0.3.10, interface_name: data0 }
     healthcheck:
-      test: ["CMD", "pg_isready", "-q", "-h", "10.0.3.10", "-U", "postgres"]
+      test: ["CMD", "pg_isready", "-q", "-U", "postgres"]   # local socket: a TCP check would be (rightly) rejected by pg_hba and log a FATAL every 2 s
       interval: 2s
       timeout: 2s
       retries: 30
@@ -245,3 +254,15 @@ services:
     volumes: [./scripts/net-init.sh:/lab/net-init:ro, ./state/pki:/pki:ro, ./config/dns/resolv-users.conf:/etc/resolv.conf:ro]
     networks:
       users: { ipv4_address: 198.51.100.21, interface_name: users0 }
+
+  # ---------------------------------------------------------------- tracing (M3)
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    container_name: pulse-jaeger
+    hostname: jaeger
+    restart: unless-stopped
+    environment: { JAEGER_LISTEN_HOST: 0.0.0.0 }     # OTLP receivers + UI listen on all of Jaeger's interfaces
+    ports: ["127.0.0.1:16686:16686"]                   # the UI, on the Mac only: http://localhost:16686
+    networks:
+      app:  { ipv4_address: 10.0.2.100, interface_name: app0 }   # receives spans from the app servers (OTLP :4318)
+      mgmt: {}

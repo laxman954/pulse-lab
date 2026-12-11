@@ -44,3 +44,12 @@ wait_serving() { # wait until requests through the LB are answered by all three 
   done; return 1; }
 recreate_apps() { # recreate the app servers (picks up PARTNER_TIMEOUT_MS from the environment), wait until serving
   docker compose -f "$LAB/compose.yaml" up -d --wait app1 app2 app3 >/dev/null 2>&1; wait_serving; }
+# Statistics over numbers on stdin (one per line): "median X (min, max, n)"
+stats()  { sort -n | awk '{a[NR]=$1} END{ if(NR==0){print "n/a"; exit}; m=(NR%2)?a[(NR+1)/2]:(a[NR/2]+a[NR/2+1])/2; printf "median %.2f ms (min %.2f, max %.2f, n=%d)", m, a[1], a[NR], NR}'; }
+median() { sort -n | awk '{a[NR]=$1} END{ m=(NR%2)?a[(NR+1)/2]:(a[NR/2]+a[NR/2+1])/2; printf "%.2f", m}'; }
+now_utc() { docker exec pulse-client date -u +%Y-%m-%dT%H:%M:%S.%NZ; }   # precise timestamps, same on every host OS
+app_admin() { # app_admin APP_IP PATH [curl args...]   (operator access from inside the network: the LB's namespace)
+  local ip=$1 path=$2; shift 2; in_ns lb curl -sS -m 30 "$@" "http://$ip:8080$path"; }
+pay_app() { # pay_app APP_IP KEY  -> body + status line (straight to one app server)
+  in_ns lb curl -sS -m 40 -X POST "http://$1:8080/v1/payments" -H 'Content-Type: application/json' -H "Idempotency-Key: $2" \
+    -d '{"amount_minor": 4999, "currency": "INR"}' -w '\nstatus=%{http_code} total=%{time_total}s\n' 2>&1; }

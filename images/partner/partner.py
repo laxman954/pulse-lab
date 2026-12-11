@@ -33,8 +33,10 @@ def switch(name):
         return f.read().strip() or "on"
 
 
-def log(msg):
-    print(time.strftime("%H:%M:%S ") + msg, flush=True)
+def log(msg):  # one write per line, so lines from concurrent requests never merge
+    now = time.time()
+    sys.stdout.write(time.strftime("%H:%M:%S", time.gmtime(now)) + f".{int(now * 1000) % 1000:03d} " + msg + "\n")
+    sys.stdout.flush()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -64,6 +66,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         src, port = self.client_address[:2]
         key = self.headers.get("Idempotency-Key", "-")
+        key = f'{key} traceparent={self.headers.get("traceparent", "-")}'
         if switch("reset"):
             log(f'partner: from {src}:{port} "POST /v1/charge" -> RESET (switch) idempotency_key={key}')
             self.connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))

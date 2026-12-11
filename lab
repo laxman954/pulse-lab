@@ -40,29 +40,30 @@ case "${1:-help}" in
     fi
     [ -f "exercises/$name.sh" ] || { echo "no exercise '$name' (./lab ex list)"; exit 1; }
     set +eu +o pipefail   # exercises cause failures on purpose and check them
+    exec </dev/null       # no command inside an exercise may wait on the terminal
     source exercises/_lib.sh; source "exercises/$name.sh"
     case $shift_cmd in
       break) do_break; echo "lab: '$name' broken. Investigate, then: ./lab fix $name" ;;
       fix)   do_fix;   echo "lab: '$name' fixed" ;;
       ex)
-        mkdir -p captures/m2
+        mkdir -p captures/exercises
         { printf '=== %s · %s\n=== %s\nPROVES: %s\nCANNOT PROVE: %s\n' "$name" "$SEGMENT" "$TITLE" "$PROVES" "$CANNOT"
           do_run
           printf '\n=== %s: %d checks OK, %d failed\n' "$name" "$CHECKS_PASS" "$CHECKS_FAIL"
-        } 2>&1 | tee >(sed 's/\x1b\[[0-9;]*m//g' > "captures/m2/$name.txt")
+        } 2>&1 | tee >(sed 's/\x1b\[[0-9;]*m//g' > "captures/exercises/$name.txt")
         # A machine-readable copy of the same run (for reuse in guides and future interactive pages)
-        docker run --rm -v "$PWD/captures/m2:/m2" -e N="$name" -e T="$TITLE" -e S="$SEGMENT" -e P="$PROVES" -e C="$CANNOT" \
+        docker run --rm -v "$PWD/captures/exercises:/m2" -e N="$name" -e T="$TITLE" -e S="$SEGMENT" -e P="$PROVES" -e C="$CANNOT" \
           -e AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)" "pulse-lab/client:part-1" sh -c 'jq -n --rawfile out "/m2/$N.txt" \
           "{exercise: env.N, title: env.T, segment: env.S, proves: env.P, cannot_prove: env.C, ran_at: env.AT, source: \"our lab · real output\",
             commands: [\$out | split(\"\\n\")[] | select(startswith(\"\$ \")) | ltrimstr(\"\$ \")],
             checks: [\$out | split(\"\\n\")[] | select(test(\"CHECK (OK|FAILED)\")) | {ok: test(\"CHECK OK\"), check: sub(\"^ *CHECK (OK|FAILED) *\"; \"\")}],
             output: \$out}" > "/m2/$N.json"'
-        grep -q ' 0 failed$' "captures/m2/$name.txt" ;;
+        grep -q ' 0 failed$' "captures/exercises/$name.txt" ;;
     esac ;;
   test)
     pass=(); failn=()
     for f in exercises/[a-z]*.sh; do n=$(basename "$f" .sh)
-      if ./lab ex "$n" >/dev/null 2>&1; then pass+=("$n"); echo "  PASS  $n"; else failn+=("$n"); echo "  FAIL  $n  (see captures/m2/$n.txt)"; fi
+      if ./lab ex "$n" >/dev/null 2>&1; then pass+=("$n"); echo "  PASS  $n"; else failn+=("$n"); echo "  FAIL  $n  (see captures/exercises/$n.txt)"; fi
     done
     echo "lab test: ${#pass[@]} exercises passed, ${#failn[@]} failed"; [ ${#failn[@]} -eq 0 ] ;;
   sh)      exec docker exec -it "pulse-${2:-client}" sh ;;
@@ -76,7 +77,7 @@ usage: ./lab <command>
   doctor   check Docker and the kernel features the lab needs
   pay      send one payment and show what each component saw
   sh NAME  open a shell in a component (default: client)
-  ex list  list the exercises;  ex NAME  run one: break -> evidence -> fix -> confirm (saved to captures/m2/)
+  ex list  list the exercises;  ex NAME  run one: break -> evidence -> fix -> confirm (saved to captures/exercises/)
   break NAME / fix NAME   break it yourself, investigate, then fix it
   test     run every exercise and report
 USAGE
