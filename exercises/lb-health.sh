@@ -4,7 +4,7 @@ PROVES="the LB checks each server every 2 s; after 2 failures it stops sending t
 CANNOT="that the server is healthy for real requests: /health only proves the app answers, not that its database or partner calls work"
 do_break() { docker stop pulse-app2 >/dev/null; }
 do_fix()   { docker start pulse-app2 >/dev/null; wait_lb_up; }
-servers() { lb_api 'show servers state be_app' | awk 'NR>2{s=($6==2)?"UP":"DOWN"; printf "%s=%s ", $4, s} END{print ""}'; }
+servers() { lb_api 'show servers state be_app' | awk 'NR>2 && $4!=""{s=($6==2)?"UP":"DOWN"; printf "%s=%s ", $4, s} END{print ""}'; }
 do_run() {
   say "1. All three servers UP"; servers
   say "2. Break: app2 stops"
