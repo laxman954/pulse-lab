@@ -13,7 +13,7 @@ do_run() {
   local jp=$!
   sleep 5; do_break
   local d; d=$(docker exec pulse-jclient sh -c 'getent hosts api.example.com' | awk '{print $1}')
-  echo "(record changed at $(date +%H:%M:%S); the operating system's lookup now says: $d)"
+  echo "(record changed at $(date -u +%H:%M:%S) UTC; the operating system's lookup now says: $d)"
   wait $jp; cat "$f"
   local first_new; first_new=$(grep -n "203.0.113.51" "$f" | head -1 | cut -d: -f1)
   local olds_after; olds_after=$(awk 'NR>7 && /203.0.113.50/' "$f" | wc -l | tr -d ' ')
