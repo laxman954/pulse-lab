@@ -15,6 +15,27 @@ One payment request crosses DNS, TLS, firewalls, a load balancer, three Java app
 
 ![The lab's system: clients reach the load balancer over HTTPS, the load balancer spreads requests over three Java app servers, which use PostgreSQL, call the payment partner through the NAT gateway, and reach a second region over BGP peering or a WireGuard VPN](docs/images/system.png)
 
+## Errors you will see, cause and fix
+Each of these is produced for real in the lab, explained, and fixed: `NXDOMAIN` · `SERVFAIL` · DNS timeout · `Connection refused` · `Connection reset by peer` · `Network is unreachable` · curl exit codes 6, 7, 28, 56, 60 · `certificate has expired` · `unable to get local issuer certificate` (missing intermediate) · `no alternative certificate subject name` · Java `PKIX path building failed` · HTTP 502, 503 and 504 from the load balancer · HikariCP `Connection is not available` · PostgreSQL `SQLSTATE 53300` · NAT port exhaustion · a spoofed `X-Forwarded-For` · the VPN's smaller MTU · retry storms and duplicate payments.
+
+## What it looks like
+Real output from `./lab ex dns-servfail` (trimmed):
+```text
+1. Break: the authoritative server (ns1, 203.0.113.53) goes down; the resolver's cache is empty
+$ dig +tries=1 +timeout=20 api.example.com
+;; ->>HEADER<<- opcode: QUERY, status: SERVFAIL, id: 7161
+(answered after 1 s: the resolver tried, gave up, and said so)
+$ dig @203.0.113.53 api.example.com     # ask the authoritative server yourself
+;; no servers could be reached
+  CHECK OK    dig: status SERVFAIL (the resolver answered)
+  CHECK OK    asking ns1 directly: no answer at all
+  CHECK OK    curl: exit 6, could not resolve host
+
+2. Fix: ns1 back; confirm
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 38234
+  CHECK OK    after the fix: status NOERROR
+```
+
 ## Who it's for
 - Backend developers who want to see what "DNS", "TLS handshake" or "502 from the load balancer" really look like when they fail.
 - DevOps, SRE and support engineers practising a calm, evidence-first way to debug.
@@ -141,7 +162,7 @@ docker image rm $(docker image ls -q 'pulse-lab/*') $(docker image ls -q jaegert
 colima stop                    # macOS + Colima: stop the VM (colima delete removes it)
 ```
 
-## Versions
+## Component versions
 All base images are pinned by digest (`images/*/Dockerfile`, `compose.yaml`), and downloaded artifacts are checksum-verified. Main components: HAProxy 3.2, PostgreSQL 16, Java 21 + Spring Boot 3.5, NSD + Unbound, FRR 10.2, WireGuard, curl 8.14 with HTTP/3, OpenTelemetry Java agent 2.34.0, Jaeger 2.23.0. Distribution packages (Alpine, Debian) come from their repositories at build time.
 
 ## Repository layout
@@ -152,7 +173,7 @@ All base images are pinned by digest (`images/*/Dockerfile`, `compose.yaml`), an
 | `images/` | the component images, including the Java payment API (`app/`), the Java client (`jclient/`) and the mock partner |
 | `scripts/` | `net-init` (routes at start-up, then drops admin rights), `verify`, `pay`, `doctor`, `certs` |
 | `exercises/` | one file per exercise: proves / cannot prove, break, fix, run |
-| `docs/` | the practical guide, and the script that builds it from real exercise output |
+| `docs/` | the practical guide (and the script that builds it from real exercise output), the Windows guide, the diagram |
 | `state/`, `captures/`, `.env` | created on your machine; never committed |
 
 ## Versions and updates
@@ -187,6 +208,8 @@ Designed, reviewed and tested by Lekshmana, with AI assistance (Anthropic's Clau
 - **Questions about a lesson:** comment on the YouTube video, so other learners see the answer too.
 - **Contributing a fix:** see [`CONTRIBUTING.md`](CONTRIBUTING.md). Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 - **Security:** see [`SECURITY.md`](SECURITY.md).
+
+If the lab helped you, a ⭐ on GitHub helps other learners find it.
 
 ## Licence
 MIT (see `LICENSE`). The lessons and videos are © Lekshmana; the lab code is free to use, change and share under the MIT licence.
