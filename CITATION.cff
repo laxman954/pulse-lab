@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this lab in teaching or writing, please cite it as below."
+title: "pulse-lab: a hands-on networking lab"
+type: software
+authors:
+  - name: "Lekshmana"
+    website: "https://lekshmana.in"
+repository-code: "https://github.com/laxman954/pulse-lab"
+url: "https://www.youtube.com/playlist?list=PLd7ybbdAYRTY"
+license: MIT
+version: "part-1"
+keywords:
+  - networking
+  - hands-on lab
+  - troubleshooting
+  - DNS
+  - TLS
+  - NAT
+  - load balancer
+  - BGP

@@ -13,6 +13,8 @@ This is the lab from **The Pulse: Networking Fundamentals**, Part 1 of the Backe
 
 One payment request crosses DNS, TLS, firewalls, a load balancer, three Java app servers, PostgreSQL, a NAT gateway and a partner API, plus BGP and a VPN to a second region. Every piece is a real program in a container, on its own isolated network, with the same names and addresses as the lessons. Each exercise breaks one part on purpose, shows exactly how the failure looks, finds the cause, fixes it and checks its own evidence.
 
+![The lab's system: clients reach the load balancer over HTTPS, the load balancer spreads requests over three Java app servers, which use PostgreSQL, call the payment partner through the NAT gateway, and reach a second region over BGP peering or a WireGuard VPN](docs/images/system.png)
+
 ## Who it's for
 - Backend developers who want to see what "DNS", "TLS handshake" or "502 from the load balancer" really look like when they fail.
 - DevOps, SRE and support engineers practising a calm, evidence-first way to debug.
@@ -147,9 +149,19 @@ The lab grows with the series. Each part of the series is released as a **git ta
 
 Click **Watch → Custom → Releases** at the top of the GitHub page to be told when a new part is released.
 
+## Using it in a class or workshop
+- Each learner runs the lab on their own machine (see Requirements); `./lab doctor` tells them in a minute whether their machine is ready.
+- A good session order: watch a lesson, run its exercises, then use `./lab break NAME` and let learners find the cause themselves before `./lab fix NAME`.
+- `./lab test` runs every exercise with its checks, so an instructor can confirm a classroom machine works end to end.
+- The MIT licence lets you use and adapt it; please credit the series. GitHub's **Cite this repository** button gives a ready citation.
+
+## How this lab was made
+Designed, reviewed and tested by Lekshmana, with AI assistance (Anthropic's Claude) for writing code and documentation; commits made with that help say "Co-Authored-By: Claude". Before each release, the lab is built from a fresh clone and every exercise is run with its automatic checks. Every output in the practical guide is real output from the lab.
+
 ## Help and feedback
 - **Something doesn't work?** First see [Troubleshooting](#troubleshooting), then [open an issue](https://github.com/laxman954/pulse-lab/issues/new/choose). Include your operating system, the output of `./lab doctor`, and the exercise name.
 - **Questions about a lesson:** comment on the YouTube video, so other learners see the answer too.
+- **Contributing a fix:** see [`CONTRIBUTING.md`](CONTRIBUTING.md). Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 - **Security:** see [`SECURITY.md`](SECURITY.md).
 
 ## Licence
