@@ -2,13 +2,14 @@
 
 **Break a real payment system on your own machine, then debug it from the evidence.** DNS, TLS, firewalls, NAT, load balancers, connection pools, retries, tracing, BGP and VPN: 44 exercises, each one checked automatically.
 
-This is the lab from **The Pulse: Networking Fundamentals**, Part 1 of the Backend Engineering video series by [Lekshmana](https://lekshmana.in).
+This is the lab from **The Pulse: Networking Fundamentals**, Part 1 of the Backend Engineering video series by [Lekshmana](https://www.youtube.com/@lekshmana_in) on YouTube.
 
 | | |
 |---|---|
 | **Watch the hands-on session** | [Networking, Hands-On: Break and Debug a Real Payment System](https://youtu.be/qBTKimDmwHU) |
 | **The lessons behind it** | [The Pulse: Networking Fundamentals (playlist)](https://www.youtube.com/playlist?list=PLd7ybbdAYRTY) |
 | **Every exercise, with real output** | [`docs/PRACTICAL-GUIDE.md`](docs/PRACTICAL-GUIDE.md) |
+| **Seen an error? Look it up** | [`docs/ERRORS.md`](docs/ERRORS.md): each message, what it means, how to confirm and fix |
 | **On Windows?** | [`docs/WINDOWS.md`](docs/WINDOWS.md) (runs inside WSL 2) |
 
 One payment request crosses DNS, TLS, firewalls, a load balancer, three Java app servers, PostgreSQL, a NAT gateway and a partner API, plus BGP and a VPN to a second region. Every piece is a real program in a container, on its own isolated network, with the same names and addresses as the lessons. Each exercise breaks one part on purpose, shows exactly how the failure looks, finds the cause, fixes it and checks its own evidence.
@@ -16,7 +17,7 @@ One payment request crosses DNS, TLS, firewalls, a load balancer, three Java app
 ![The lab's system: clients reach the load balancer over HTTPS, the load balancer spreads requests over three Java app servers, which use PostgreSQL, call the payment partner through the NAT gateway, and reach a second region over BGP peering or a WireGuard VPN](docs/images/system.png)
 
 ## Errors you will see, cause and fix
-Each of these is produced for real in the lab, explained, and fixed: `NXDOMAIN` · `SERVFAIL` · DNS timeout · `Connection refused` · `Connection reset by peer` · `Network is unreachable` · curl exit codes 6, 7, 28, 56, 60 · `certificate has expired` · `unable to get local issuer certificate` (missing intermediate) · `no alternative certificate subject name` · Java `PKIX path building failed` · HTTP 502, 503 and 504 from the load balancer · HikariCP `Connection is not available` · PostgreSQL `SQLSTATE 53300` · NAT port exhaustion · a spoofed `X-Forwarded-For` · the VPN's smaller MTU · retry storms and duplicate payments.
+Each of these is produced for real in the lab, explained, and fixed (look any of them up in the [error catalogue](docs/ERRORS.md)): `NXDOMAIN` · `SERVFAIL` · DNS timeout · `Connection refused` · `Connection reset by peer` · `Network is unreachable` · curl exit codes 6, 7, 28, 56, 60 · `certificate has expired` · `unable to get local issuer certificate` (missing intermediate) · `no alternative certificate subject name` · Java `PKIX path building failed` · HTTP 502, 503 and 504 from the load balancer · HikariCP `Connection is not available` · PostgreSQL `SQLSTATE 53300` · NAT port exhaustion · a spoofed `X-Forwarded-For` · the VPN's smaller MTU · retry storms and duplicate payments.
 
 ## What it looks like
 Real output from `./lab ex dns-servfail` (trimmed):
@@ -173,7 +174,7 @@ All base images are pinned by digest (`images/*/Dockerfile`, `compose.yaml`), an
 | `images/` | the component images, including the Java payment API (`app/`), the Java client (`jclient/`) and the mock partner |
 | `scripts/` | `net-init` (routes at start-up, then drops admin rights), `verify`, `pay`, `doctor`, `certs` |
 | `exercises/` | one file per exercise: proves / cannot prove, break, fix, run |
-| `docs/` | the practical guide (and the script that builds it from real exercise output), the Windows guide, the diagram |
+| `docs/` | the practical guide (and the script that builds it from real exercise output), the error catalogue, the Windows guide, the diagram |
 | `state/`, `captures/`, `.env` | created on your machine; never committed |
 
 ## Versions and updates
