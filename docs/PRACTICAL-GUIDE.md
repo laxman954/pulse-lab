@@ -1,6 +1,6 @@
 # pulse-lab practical guide (Part 1: Networking)
 
-_Generated from real runs of every exercise (2026-12-11, commit `82e14de`). The outputs below are what the lab printed; your
+_Generated from real runs of every exercise (2026-12-11, commit `9b4acb3`). The outputs below are what the lab printed; your
 addresses will match, but timings, ports and IDs will differ a little from run to run._
 
 ## How to use this guide
