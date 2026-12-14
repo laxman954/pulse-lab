@@ -12,6 +12,11 @@ This is the lab from **The Pulse: Networking Fundamentals**, Part 1 of the Backe
 | **Seen an error? Look it up** | [`docs/ERRORS.md`](docs/ERRORS.md): each message, what it means, how to confirm and fix |
 | **On Windows?** | [`docs/WINDOWS.md`](docs/WINDOWS.md) (runs inside WSL 2) |
 
+**Coming from the YouTube session?** This repository is the exact lab used in it. Clone the `part-1` tag to get the same version as the video, then follow the [Part 1 practical guide](https://github.com/laxman954/pulse-lab/blob/part-1/docs/PRACTICAL-GUIDE.md) (all 44 exercises) and look up any failure in the [error catalogue](docs/ERRORS.md):
+```
+git clone --branch part-1 https://github.com/laxman954/pulse-lab.git
+```
+
 One payment request crosses DNS, TLS, firewalls, a load balancer, three Java app servers, PostgreSQL, a NAT gateway and a partner API, plus BGP and a VPN to a second region. Every piece is a real program in a container, on its own isolated network, with the same names and addresses as the lessons. Each exercise breaks one part on purpose, shows exactly how the failure looks, finds the cause, fixes it and checks its own evidence.
 
 ![The lab's system: clients reach the load balancer over HTTPS, the load balancer spreads requests over three Java app servers, which use PostgreSQL, call the payment partner through the NAT gateway, and reach a second region over BGP peering or a WireGuard VPN](docs/images/system.png)
@@ -48,7 +53,7 @@ Red: the failure. Green: the same check after the fix. Grey: commands and the la
 **Debugging method used throughout:** symptom → evidence → diagnosis → fix → confirm, working top-down: name → reach → TLS → HTTP → load balancer → app → database.
 
 ## Safe by design
-- **Lab only.** Every name and address is reserved for documentation or private use (`example.com`, RFC 5737, RFC 1918). The networks are isolated: nothing in the lab can reach the real internet or your machine, and nothing outside can reach in. `./lab verify` proves it.
+- **Lab only.** Every name and address is reserved for documentation or private use (`example.com`, RFC 5737, RFC 1918). The networks are isolated: nothing in the lab can reach the real internet or your machine, and nothing outside can reach in (except the tracing UI, published on your own machine's loopback address only). `./lab verify` proves it.
 - **Synthetic data only.** No real payments, partners or credentials.
 - **Generated on your machine, never committed:** the lab's certificate authority, TLS keys, WireGuard keys and database passwords (created by `./lab up` under `state/` and in `.env`, both git-ignored).
 - **Attack-style demos** (reading plain HTTP, decrypting a TLS capture) run only inside the lab, on the lab's own traffic. The TLS session secrets they record are deleted when the exercise ends.
@@ -70,6 +75,7 @@ mkdir -p ~/.docker && echo '{ "cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/
 ```
 
 ## Quick start
+Following a video? Use `git clone --branch part-1 …` instead, so everything matches the screen (see [Versions and updates](#versions-and-updates)).
 ```
 git clone https://github.com/laxman954/pulse-lab.git && cd pulse-lab
 ./lab doctor     # Docker and the kernel features the exercises use
