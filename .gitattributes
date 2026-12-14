@@ -1,0 +1,4 @@
+# Keep Linux line endings everywhere, even when cloned on Windows: the scripts run in bash inside Linux.
+* text=auto eol=lf
+*.png binary
+*.jpg binary

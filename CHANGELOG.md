@@ -1,0 +1,10 @@
+# Changelog
+
+Each part of the series is a git tag that matches its videos (see "Versions and updates" in the README). Changes after a tag are listed here.
+
+## part-1: Part 1 Networking (December 2026)
+First release, matching the Part 1 lessons (1.1–1.8) and the hands-on session.
+- 18 containers: client, resolvers and DNS server, routers with nftables firewalls, NAT gateway, HAProxy load balancer (HTTP/1.1, 2 and 3), three Java 21 / Spring Boot app servers, PostgreSQL 16, mock payment partner, Jaeger, and a second region reached over BGP (FRR) and a WireGuard VPN.
+- 44 exercises with automatic checks: DNS (7), TCP and TLS (8), firewall (4), NAT (3), load balancer (5), connections, pools, idempotency and tracing (7), BGP and VPN (4), the three incidents from lesson 1.8 (3), "what if" scenarios (3).
+- `./lab verify`: 86 topology checks. Practical guide generated from a real clean-clone run.
+- Windows guide (WSL 2 + Docker Desktop).

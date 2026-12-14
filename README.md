@@ -1,11 +1,26 @@
-# pulse-lab
+# pulse-lab: a hands-on networking lab
 
-The "user taps Pay" system from the **Enterprise Backend Engineering** series (Part 1: Networking), built as a real lab you can run, break and debug on your own machine.
+**Break a real payment system on your own machine, then debug it from the evidence.** DNS, TLS, firewalls, NAT, load balancers, connection pools, retries, tracing, BGP and VPN: 44 exercises, each one checked automatically.
 
-One payment request crosses DNS, TLS, firewalls, a load balancer, three Java app servers, PostgreSQL, a NAT gateway and a partner API, plus BGP and a VPN to a second region. Every piece is a real program in a container, on its own isolated network, with the same names and addresses as the lessons. **44 exercises** let you break each part on purpose, see exactly how the failure looks, find the cause and fix it. Each exercise checks its own evidence.
+This is the lab from **The Pulse: Networking Fundamentals**, Part 1 of the Backend Engineering video series by [Lekshmana](https://lekshmana.in).
 
-- **Practical guide (every exercise, with real output):** [`docs/PRACTICAL-GUIDE.md`](docs/PRACTICAL-GUIDE.md)
-- **Status:** Part 1 complete. Later parts of the series extend this lab without changing Part 1's addresses (tag `part-1`).
+| | |
+|---|---|
+| **Watch the hands-on session** | [Networking, Hands-On: Break and Debug a Real Payment System](https://youtu.be/qBTKimDmwHU) |
+| **The lessons behind it** | [The Pulse: Networking Fundamentals (playlist)](https://www.youtube.com/playlist?list=PLd7ybbdAYRTY) |
+| **Every exercise, with real output** | [`docs/PRACTICAL-GUIDE.md`](docs/PRACTICAL-GUIDE.md) |
+| **On Windows?** | [`docs/WINDOWS.md`](docs/WINDOWS.md) (runs inside WSL 2) |
+
+One payment request crosses DNS, TLS, firewalls, a load balancer, three Java app servers, PostgreSQL, a NAT gateway and a partner API, plus BGP and a VPN to a second region. Every piece is a real program in a container, on its own isolated network, with the same names and addresses as the lessons. Each exercise breaks one part on purpose, shows exactly how the failure looks, finds the cause, fixes it and checks its own evidence.
+
+## Who it's for
+- Backend developers who want to see what "DNS", "TLS handshake" or "502 from the load balancer" really look like when they fail.
+- DevOps, SRE and support engineers practising a calm, evidence-first way to debug.
+- Students who have watched the lessons and want to try it with their own hands.
+
+**You need:** basic terminal use (`cd`, running a command, reading its output). No networking or Java experience is required: the exercises show every command, and the guide explains every result.
+
+**Debugging method used throughout:** symptom → evidence → diagnosis → fix → confirm, working top-down: name → reach → TLS → HTTP → load balancer → app → database.
 
 ## Safe by design
 - **Lab only.** Every name and address is reserved for documentation or private use (`example.com`, RFC 5737, RFC 1918). The networks are isolated: nothing in the lab can reach the real internet or your machine, and nothing outside can reach in. `./lab verify` proves it.
@@ -19,7 +34,7 @@ One payment request crosses DNS, TLS, firewalls, a load balancer, three Java app
 |---|---|
 | **macOS** (Apple silicon or Intel) | [Colima](https://github.com/abiosoft/colima) + Docker CLI + Docker Compose (e.g. `brew install colima docker docker-compose`), or Docker Desktop |
 | **Linux** | Docker Engine + the Compose plugin |
-| **Windows** | Docker Desktop with WSL 2; run the commands in a WSL terminal |
+| **Windows** 10/11 | WSL 2 (Ubuntu) + Docker Desktop with WSL integration; run everything in the Ubuntu terminal, in your Linux home folder. Step by step: [`docs/WINDOWS.md`](docs/WINDOWS.md) |
 | **Resources** | 4 CPUs and 8 GB RAM for Docker (Colima: `colima start --cpu 4 --memory 8 --disk 60`); about 4 GB of disk for the images |
 | **Host tools** | bash, git, curl, openssl, awk (present on macOS and Linux by default) |
 | **Network** | internet access while building (images and packages are downloaded once); none afterwards |
@@ -31,7 +46,7 @@ mkdir -p ~/.docker && echo '{ "cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/
 
 ## Quick start
 ```
-git clone https://github.com/<owner>/pulse-lab.git && cd pulse-lab
+git clone https://github.com/laxman954/pulse-lab.git && cd pulse-lab
 ./lab doctor     # Docker and the kernel features the exercises use
 ./lab up         # the first run builds the images (5-10 min), then starts everything and waits until a payment works
 ./lab verify     # 86 checks: every allowed path works, every forbidden path fails the expected way
@@ -114,5 +129,28 @@ All base images are pinned by digest (`images/*/Dockerfile`, `compose.yaml`), an
 | `docs/` | the practical guide, and the script that builds it from real exercise output |
 | `state/`, `captures/`, `.env` | created on your machine; never committed |
 
+## Versions and updates
+The lab grows with the series. Each part of the series is released as a **git tag** that matches its videos exactly, and is never changed afterwards:
+
+| Tag | Matches | Status |
+|---|---|---|
+| `part-1` | Part 1 Networking: lessons 1.1–1.8 and the hands-on session | released |
+| `part-2`, … | later parts of the series | will be added as each part is published |
+
+- **Following a video?** Use the tag for that part, so everything matches the screen:
+  ```
+  git clone --branch part-1 https://github.com/laxman954/pulse-lab.git
+  ```
+- **Want the newest version?** Use `main`. It always contains every released part. New parts **add** components and exercises; Part 1's names, addresses and exercises stay the same.
+- **Fixes after a release** are made on `main` and listed in [`CHANGELOG.md`](CHANGELOG.md). If one matters for a part's videos, it gets a new tag (for example `part-1.1`) and the old tag stays as it was.
+- **Updating a clone:** `./lab down`, `git pull`, then `./lab up` (rebuilds only what changed). To start completely fresh: `./lab reset`.
+
+Click **Watch → Custom → Releases** at the top of the GitHub page to be told when a new part is released.
+
+## Help and feedback
+- **Something doesn't work?** First see [Troubleshooting](#troubleshooting), then [open an issue](https://github.com/laxman954/pulse-lab/issues/new/choose). Include your operating system, the output of `./lab doctor`, and the exercise name.
+- **Questions about a lesson:** comment on the YouTube video, so other learners see the answer too.
+- **Security:** see [`SECURITY.md`](SECURITY.md).
+
 ## Licence
-MIT (see `LICENSE`).
+MIT (see `LICENSE`). The lessons and videos are © Lekshmana; the lab code is free to use, change and share under the MIT licence.
