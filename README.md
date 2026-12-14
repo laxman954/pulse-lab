@@ -21,21 +21,22 @@ Each of these is produced for real in the lab, explained, and fixed (look any of
 
 ## What it looks like
 Real output from `./lab ex dns-servfail` (trimmed):
-```text
-1. Break: the authoritative server (ns1, 203.0.113.53) goes down; the resolver's cache is empty
-$ dig +tries=1 +timeout=20 api.example.com
-;; ->>HEADER<<- opcode: QUERY, status: SERVFAIL, id: 7161
-(answered after 1 s: the resolver tried, gave up, and said so)
-$ dig @203.0.113.53 api.example.com     # ask the authoritative server yourself
-;; no servers could be reached
-  CHECK OK    dig: status SERVFAIL (the resolver answered)
-  CHECK OK    asking ns1 directly: no answer at all
-  CHECK OK    curl: exit 6, could not resolve host
+```diff
+  1. Break: the authoritative server (ns1, 203.0.113.53) goes down; the resolver's cache is empty
+  $ dig +tries=1 +timeout=20 api.example.com
+- ;; ->>HEADER<<- opcode: QUERY, status: SERVFAIL, id: 7161
+  (answered after 1 s: the resolver tried, gave up, and said so)
+  $ dig @203.0.113.53 api.example.com     # ask the authoritative server yourself
+- ;; no servers could be reached
+    CHECK OK    dig: status SERVFAIL (the resolver answered)
+    CHECK OK    asking ns1 directly: no answer at all
+    CHECK OK    curl: exit 6, could not resolve host
 
-2. Fix: ns1 back; confirm
-;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 38234
-  CHECK OK    after the fix: status NOERROR
+  2. Fix: ns1 back; confirm
++ ;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 38234
++   CHECK OK    after the fix: status NOERROR
 ```
+Red: the failure. Green: the same check after the fix. Grey: commands and the lab's own checks (`CHECK OK` means the lab confirmed what it expected to see).
 
 ## Who it's for
 - Backend developers who want to see what "DNS", "TLS handshake" or "502 from the load balancer" really look like when they fail.

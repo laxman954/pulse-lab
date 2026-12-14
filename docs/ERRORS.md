@@ -4,6 +4,8 @@ Every message below is **real output from this lab**, copied exactly from the re
 
 Addresses and names are the lab's (`api.example.com`, `10.0.2.10`, …); timings and IDs differ from run to run.
 
+**How to read the boxes** (as in the videos): 🟥 **red lines** (`-`) are the failure, 🟩 **green lines** (`+`) are the same check after the fix, grey lines are the commands and the lab's step notes. The `-` / `+` at the start only switches on GitHub's colours: it is not part of the message.
+
 **Work top-down:** name (DNS) → reach (TCP) → TLS → HTTP → load balancer → app → database / partner. The first layer that fails is usually the one to fix.
 
 ## Index
@@ -38,9 +40,11 @@ Addresses and names are the lab's (`api.example.com`, `10.0.2.10`, …); timings
 
 <a id="nxdomain"></a>
 ### Name does not exist: `NXDOMAIN`
-```text
-curl: (6) Could not resolve host: apii.example.com
-;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 48030
+```diff
+  $ dig apii.example.com
+- ;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 48030
+  $ curl https://apii.example.com/health
+- curl: (6) Could not resolve host: apii.example.com
 ```
 - **Means:** the DNS system answered, and the answer is "no such name".
 - **Cannot tell you:** whether the name was mistyped or the record was deleted: both look the same.
@@ -50,11 +54,14 @@ curl: (6) Could not resolve host: apii.example.com
 
 <a id="servfail"></a>
 ### Resolver could not get an answer: `SERVFAIL`
-```text
-;; ->>HEADER<<- opcode: QUERY, status: SERVFAIL, id: 7161
-$ dig @203.0.113.53 api.example.com     # ask the authoritative server yourself
-;; no servers could be reached
-curl: (6) Could not resolve host: api.example.com
+```diff
+  $ dig +tries=1 +timeout=20 api.example.com
+- ;; ->>HEADER<<- opcode: QUERY, status: SERVFAIL, id: 7161
+  $ dig @203.0.113.53 api.example.com     # ask the authoritative server yourself
+- ;; communications error to 203.0.113.53#53: timed out
+- ;; no servers could be reached
+  2. Fix: ns1 back; confirm
++ ;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 38234
 ```
 - **Means:** the resolver is up and answered, but it could not reach the authoritative server (or got a broken answer).
 - **Cannot tell you:** which of those it was.
@@ -63,9 +70,14 @@ curl: (6) Could not resolve host: api.example.com
 
 <a id="dns-timeout"></a>
 ### Nobody answered the DNS query
-```text
-;; communications error to 198.51.100.53#53: timed out
-;; no servers could be reached
+```diff
+  $ dig +tries=1 +timeout=3 api.example.com
+- ;; communications error to 198.51.100.53#53: timed out
+- ;; no servers could be reached
+  $ curl https://api.example.com/health
+- curl: (6) Could not resolve host: api.example.com   (after 10 s)
+  2. Fix: resolver back; confirm
++ ;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 185
 ```
 - **Means:** the resolver itself could not be reached: no answer of any kind came back (there is no `status:` line).
 - **Cannot tell you:** why: resolver down, a firewall dropping port 53, or a wrong resolver address in `/etc/resolv.conf`.
@@ -76,8 +88,11 @@ curl: (6) Could not resolve host: api.example.com
 
 <a id="timeout"></a>
 ### Silence until a timeout
-```text
-curl: (28) Connection timed out after 5003 milliseconds
+```diff
+  $ curl -v --connect-timeout 5 https://api.example.com/health
+- curl: (28) Connection timed out after 5003 milliseconds
+  5. Fix: remove the exercise rule
++ health: 200
 ```
 - **Means:** something dropped the packets silently: no answer came back until the client gave up.
 - **Cannot tell you:** which firewall or device dropped them, or why.
@@ -86,9 +101,13 @@ curl: (28) Connection timed out after 5003 milliseconds
 
 <a id="refused"></a>
 ### Refused at once
-```text
-* connect to 203.0.113.50 port 443 from 198.51.100.20 port 57202 failed: Connection refused
-curl: (7) Failed to connect to api.example.com port 443 after 1 ms: Could not connect to server
+```diff
+- * connect to 203.0.113.50 port 443 from 198.51.100.20 port 57202 failed: Connection refused
+- curl: (7) Failed to connect to api.example.com port 443 after 1 ms: Could not connect to server
+  $ nft list chain inet lab forward    # on the internet router
+  iifname "users0" ip daddr 203.0.113.50 tcp dport 443 counter packets 1 bytes 60 reject with tcp reset comment "exercise:fwdemo"
+  5. Fix: remove the exercise rule
++ health: 200
 ```
 - **Means:** something actively rejected the connection (a TCP reset in reply to the connection request): nothing listening on that port, or a firewall rule that rejects.
 - **Cannot tell you:** whether it was the server or a firewall in front of it.
@@ -97,9 +116,10 @@ curl: (7) Failed to connect to api.example.com port 443 after 1 ms: Could not co
 
 <a id="unreachable"></a>
 ### No route: `Network is unreachable`
-```text
-* connect to 10.0.2.10 port 8080 from 198.51.100.20 port 38588 failed: Network is unreachable
-curl: (7) Failed to connect to 10.0.2.10 port 8080 after 0 ms: Could not connect to server
+```diff
+  $ curl -v --connect-timeout 5 http://10.0.2.10:8080/health
+- * connect to 10.0.2.10 port 8080 from 198.51.100.20 port 38588 failed: Network is unreachable
+- curl: (7) Failed to connect to 10.0.2.10 port 8080 after 0 ms: Could not connect to server
 ```
 - **Means:** a router has no route to that address and said so at once.
 - **Cannot tell you:** why the route is missing: a private address used from outside, a routing mistake, or a route withdrawn by BGP.
@@ -108,9 +128,14 @@ curl: (7) Failed to connect to 10.0.2.10 port 8080 after 0 ms: Could not connect
 
 <a id="reset"></a>
 ### Connection reset
-```text
-curl: (56) Recv failure: Connection reset by peer
-Caused by: java.net.SocketException: Connection reset
+```diff
+  $ curl --cacert lab-root.crt -X POST https://api.partner.example/v1/charge     # from app1's network
+- curl: (56) Recv failure: Connection reset by peer
+  3. What the user sees when the app's partner call is reset
+- status=500 total=0.031753s
+- app log: Caused by: java.net.SocketException: Connection reset
+  4. Fix: partner back to normal
++ status=201 total=0.018631s
 ```
 - **Means:** the other side actively killed an open connection: a TCP RST arrived.
 - **Cannot tell you:** why the other side reset it: crash, overload, a middlebox, an idle timeout.
@@ -119,9 +144,13 @@ Caused by: java.net.SocketException: Connection reset
 
 <a id="nat-idle"></a>
 ### Reset on a pooled connection after idle time
-```text
-java.io.IOException: HTTP/1.1 header parser received no bytes
-Caused by: java.net.SocketException: Connection reset
+```diff
+  3. The next payment through app1 reuses its pooled connection
+- java.io.IOException: HTTP/1.1 header parser received no bytes
+- Caused by: java.net.SocketException: Connection reset
+  NAT port before: 40055 · port the partner saw now: 40811
+  4. Recovery: the next request opens a fresh connection
++ CHECK OK    after the reset: payment 201 on a new connection
 ```
 - **Means (in this lab):** the NAT no longer had a mapping for an idle pooled connection, so the app's next packet left with a new outside port; the partner did not know it and answered with a reset.
 - **Cannot tell you:** from the app's error alone, that the NAT caused it: "Connection reset" has many causes. The new port in a capture is the evidence.
@@ -132,10 +161,17 @@ Caused by: java.net.SocketException: Connection reset
 
 <a id="expired"></a>
 ### Certificate expired
-```text
-curl: (60) SSL certificate problem: certificate has expired
-caused by: javax.net.ssl.SSLHandshakeException: (certificate_expired) PKIX path validation failed: java.security.cert.CertPathValidatorException: validity check failed
-caused by: java.security.cert.CertificateExpiredException: NotAfter: Tue Apr 01 00:00:00 UTC 2025
+```diff
+  $ curl https://api.example.com/health
+- curl: (60) SSL certificate problem: certificate has expired
+  $ jclient get https://api.example.com/health   # the Java mobile client
+- javax.net.ssl.SSLHandshakeException: (certificate_expired) PKIX path validation failed: java.security.cert.CertPathValidatorException: validity check failed
+  …
+- caused by: java.security.cert.CertificateExpiredException: NotAfter: Tue Apr 01 00:00:00 UTC 2025
+  $ openssl s_client -connect 203.0.113.50:443 -servername api.example.com
+- Verify return code: 10 (certificate has expired)
+  Fix: the LB serves the correct certificate again
++ curl: 200 · jclient: OK HTTP_2 200 {"status":"ok","served_by":"app2"}
 ```
 - **Means:** the certificate's validity period is over, or the client's clock is wrong.
 - **Cannot tell you:** which of the two.
@@ -144,9 +180,16 @@ caused by: java.security.cert.CertificateExpiredException: NotAfter: Tue Apr 01 
 
 <a id="chain"></a>
 ### Incomplete certificate chain (missing intermediate)
-```text
-curl: (60) SSL certificate problem: unable to get local issuer certificate
-caused by: javax.net.ssl.SSLHandshakeException: (certificate_unknown) PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target
+```diff
+  $ curl https://api.example.com/health
+- curl: (60) SSL certificate problem: unable to get local issuer certificate
+  $ jclient get https://api.example.com/health   # the Java mobile client
+- javax.net.ssl.SSLHandshakeException: (certificate_unknown) PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target
+  $ openssl s_client -connect 203.0.113.50:443 -servername api.example.com
+   0 s:CN=api.example.com
+- Verify return code: 21 (unable to verify the first certificate)
+  Fix: the LB serves the correct certificate again
++ curl: 200 · jclient: OK HTTP_2 200 {"status":"ok","served_by":"app2"}
 ```
 - **Means:** the client could not build a path from the server's certificate to a root it trusts.
 - **Cannot tell you:** by itself, whether the root, the intermediate or the server's configuration is at fault.
@@ -155,9 +198,16 @@ caused by: javax.net.ssl.SSLHandshakeException: (certificate_unknown) PKIX path 
 
 <a id="name"></a>
 ### Certificate for a different name
-```text
-curl: (60) SSL: no alternative certificate subject name matches target hostname 'api.example.com'
-caused by: javax.net.ssl.SSLHandshakeException: (certificate_unknown) No subject alternative DNS name matching api.example.com found.
+```diff
+  $ curl https://api.example.com/health
+- curl: (60) SSL: no alternative certificate subject name matches target hostname 'api.example.com'
+  $ jclient get https://api.example.com/health   # the Java mobile client
+- javax.net.ssl.SSLHandshakeException: (certificate_unknown) No subject alternative DNS name matching api.example.com found.
+  $ openssl s_client -connect 203.0.113.50:443 -servername api.example.com
+-  0 s:CN=www.example.com
+  Verify return code: 0 (ok)
+  Fix: the LB serves the correct certificate again
++ curl: 200 · jclient: OK HTTP_2 200 {"status":"ok","served_by":"app2"}
 ```
 - **Means:** the certificate chain is valid, but not for the name the client asked for.
 - **Cannot tell you:** whether DNS sent you to the wrong server, or the right server has the wrong certificate.
@@ -169,8 +219,11 @@ HAProxy's log line ends with four **termination flags**: the first says who ende
 
 <a id="lb502"></a>
 ### 502: the server closed before answering (`SH--`)
-```text
-be_app/app2 1/0/0/-1/969 502 209 - - SH-- 1/1/0/0/0 0/0 {} "POST https://api.example.com/v1/payments HTTP/2.0"
+```diff
+- user: status=502 total=0.981120s
+- be_app/app2 1/0/0/-1/969 502 209 - - SH-- 1/1/0/0/0 0/0 {} "POST https://api.example.com/v1/payments HTTP/2.0"
+  4. Fix: app2 starts, all servers back, partner normal
++ status=201 total=0.885071s
 ```
 - **Means (with this lab's HAProxy 3.2 configuration):** the app server's connection closed before any response.
 - **Cannot tell you:** why the server died (crash, out of memory, a deploy): its own logs tell you.
@@ -178,8 +231,11 @@ be_app/app2 1/0/0/-1/969 502 209 - - SH-- 1/1/0/0/0 0/0 {} "POST https://api.exa
 
 <a id="lb503"></a>
 ### 503: could not connect to a server (`SC--`)
-```text
-be_app/app2 0/0/-1/-1/7012 503 217 - - SC-- 1/1/0/0/3 0/0 {} "POST https://api.example.com/v1/payments HTTP/2.0"
+```diff
+- user: status=503 total=7.733587s
+- be_app/app2 0/0/-1/-1/7012 503 217 - - SC-- 1/1/0/0/3 0/0 {} "POST https://api.example.com/v1/payments HTTP/2.0"
+  4. Fix: app2 starts, all servers back, partner normal
++ status=201 total=0.885071s
 ```
 - **Means (in this lab):** the LB could not establish a connection to the server, even after its retries (the `3` at the end of `1/1/0/0/3` is the retry count).
 - **Note:** whether the same failure shows as 502 or 503 depends on the LB, its version and its retry settings; check yours.
@@ -187,8 +243,14 @@ be_app/app2 0/0/-1/-1/7012 503 217 - - SC-- 1/1/0/0/3 0/0 {} "POST https://api.e
 
 <a id="lb504"></a>
 ### 504: the server took too long (`sH--`)
-```text
-be_app/app3 0/0/0/-1/10005 504 198 - - sH-- 1/1/0/0/0 0/0 {} "POST https://api.example.com/v1/payments HTTP/2.0"
+```diff
+  $ curl -X POST https://api.example.com/v1/payments -H 'Idempotency-Key: ex504-1796982590' ...
+- status=504 total=10.018500s
+- be_app/app3 0/0/0/-1/10004 504 198 - - sH-- 1/1/0/0/0 0/0 {} "POST https://api.example.com/v1/payments HTTP/2.0"
+  3. Meanwhile the app is still waiting for the partner. 6 s later, look at the database
+  payment ex504-1796982590 in the database: APPROVED|t
+  4. Fix: partner fast again, app timeout back to 5 s
++ status=201 total=0.567181s
 ```
 - **Means:** the app took longer than the LB was willing to wait (here the LB waits 10 s, the app waits 30 s for its partner). The LB gave up with 504 **while the app carried on and completed the payment.**
 - **Cannot tell you:** whether the work behind a 504 succeeded or failed. Check the system of record (here the database) before retrying.
@@ -197,8 +259,10 @@ be_app/app3 0/0/0/-1/10005 504 198 - - sH-- 1/1/0/0/0 0/0 {} "POST https://api.e
 
 <a id="health"></a>
 ### Health check took a server out
-```text
-[WARNING]  (167) : Server be_app/app2 is DOWN, reason: Layer4 connection problem, info: "Connection refused", check duration: 0ms.
+```diff
+- [WARNING]  (167) : Server be_app/app2 is DOWN, reason: Layer4 connection problem, info: "Connection refused", check duration: 0ms.
+  3. Fix: app2 starts again; the LB puts it back after 2 good checks
++ [WARNING]  (167) : Server be_app/app2 is UP, reason: Layer7 check passed, code: 200, check duration: 8ms.
 ```
 - **Means:** the LB's health check could not connect to the server, so the LB stopped sending it traffic; it is put back when checks pass again.
 - **Try it:** `./lab ex lb-health` · [guide](PRACTICAL-GUIDE.md#lb-health)
@@ -207,8 +271,14 @@ be_app/app3 0/0/0/-1/10005 504 198 - - sH-- 1/1/0/0/0 0/0 {} "POST https://api.e
 
 <a id="httptimeout"></a>
 ### The app's call to a partner timed out
-```text
-app log: HttpTimeoutException: request timed out
+```diff
+  SYMPTOM: payments spin for 10 seconds, then fail
+  status=504 total=10.014850s
+  FIX: give the partner call a short timeout (3 s), so the app fails fast
+- status=500 total=3.482031s
+- app log: HttpTimeoutException: request timed out
+  CONFIRM: when the partner recovers, payments succeed (the timeout stays in place)
++ status=201 total=0.650885s
 ```
 - **Means:** the Java HTTP client gave up waiting for the partner. If the call had **no** timeout, the user would instead see a 504 from the LB while the app thread keeps waiting.
 - **Fix:** an explicit timeout on every outbound call, shorter than the LB's.
@@ -216,8 +286,13 @@ app log: HttpTimeoutException: request timed out
 
 <a id="pool"></a>
 ### The app's own pool is empty (HikariCP)
-```text
-java.sql.SQLTransientConnectionException: app-pool - Connection is not available, request timed out after 3000ms (total=10, active=10, idle=0, waiting=0)
+```diff
+  $ curl http://10.0.2.10:8080/admin/pool     # HikariCP's own counters
+- {"idle":0,"waiting":2,"served_by":"app1","total":10,"active":10}
+- status=500 total=3.043171
+- java.sql.SQLTransientConnectionException: app-pool - Connection is not available, request timed out after 3000ms (total=10, active=10, idle=0, waiting=0)
+  PostgreSQL: (no errors)
++ CHECK OK    once the lock was released, the 10 waiting payments completed (201)
 ```
 - **Means:** all of the app's pooled connections were busy, so new requests waited for the pool and failed after its connection timeout. **The database reported no error** and still accepted connections: the limit was inside the app.
 - **Cannot tell you:** why the connections were busy: a lock, a slow query, a leak, too much traffic.
@@ -226,9 +301,11 @@ java.sql.SQLTransientConnectionException: app-pool - Connection is not available
 
 <a id="53300"></a>
 ### PostgreSQL refused a connection: `SQLSTATE 53300`
-```text
-2026-12-11 09:41:27.782 UTC [112] sqlstate=53300 FATAL:  remaining connection slots are reserved for roles with the SUPERUSER attribute
-org.postgresql.util.PSQLException: FATAL: remaining connection slots are reserved for roles with the SUPERUSER attribute
+```diff
+- 2026-12-11 09:41:27.782 UTC [112] sqlstate=53300 FATAL:  remaining connection slots are reserved for roles with the SUPERUSER attribute
+- org.postgresql.util.PSQLException: FATAL: remaining connection slots are reserved for roles with the SUPERUSER attribute
+  3. Fix: max_connections back to the default, database restarted, app2 and app3 back
++ status=201 total=0.581244s
 ```
 - **Means:** the database server had no free connection slots for ordinary users, so PostgreSQL itself refused the new connection (it appears in PostgreSQL's own log, unlike the [pool timeout](#pool)).
 - **Cannot tell you:** which client used up the slots.
@@ -239,9 +316,14 @@ org.postgresql.util.PSQLException: FATAL: remaining connection slots are reserve
 
 <a id="natports"></a>
 ### NAT ran out of ports
-```text
-curl: (28) Connection timed out after 5005 milliseconds
-cpu=1   	found=0 insert_failed=5 drop=5
+```diff
+  $ curl --connect-timeout 5 https://api.partner.example/health     # from app3's network
+- curl: (28) Connection timed out after 5005 milliseconds   (exit 28 after 5 s)
+  $ conntrack -S      # per-CPU counters: insert_failed / drop rise when no outside port is free
+  cpu=0   	found=0 insert_failed=0 drop=0
+- cpu=1   	found=0 insert_failed=5 drop=5
+  6. Fix: release the 5 connections and restore the 1000-port range
++ new connection: 200
 ```
 - **Means:** the NAT can only hold as many simultaneous connections to one destination (address + port) as it has outside ports; when all are in use, new connections get no answer, while existing ones keep working.
 - **Cannot tell you:** from the client, that ports ran out: it only sees a timeout. The NAT's table and counters (`conntrack -S`: `insert_failed`) are the evidence.
@@ -250,8 +332,11 @@ cpu=1   	found=0 insert_failed=5 drop=5
 
 <a id="mtu"></a>
 ### Packet too big for the tunnel
-```text
-From 10.0.1.20 icmp_seq=1 Frag needed and DF set (mtu = 1420)
+```diff
+  4. The same 1400-byte don't-fragment ping, now through the tunnel
+- From 10.0.1.20 icmp_seq=1 Frag needed and DF set (mtu = 1420)
+- 1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
++ 1392 bytes (1392 + 28 = 1420): 1400 bytes from 10.1.1.10: icmp_seq=1 ttl=61 time=0.226 ms
 ```
 - **Means:** a packet marked "don't fragment" was bigger than the tunnel's MTU (1420 bytes for this WireGuard tunnel), so the router dropped it and said so. In real systems this shows up as connections that open but then hang on larger transfers.
 - **Fix:** a smaller MTU or MSS on the path, and don't block the ICMP messages that report it.
@@ -262,10 +347,13 @@ From 10.0.1.20 icmp_seq=1 Frag needed and DF set (mtu = 1420)
 <a id="duplicate"></a>
 ### Duplicate payment after a retry
 No error message at all, which is what makes it dangerous: after a [504](#lb504), a naive retry created a second payment.
-```text
-CHECK OK    naive retry: the user was charged TWICE (2 approved rows, 2 partner charges)
-CHECK OK    retry while the first is still running: 409, status PENDING, nothing charged again
-CHECK OK    retry after it finished: 200 with the original result (APPROVED, replayed)
+```diff
+  1. A naive client: it gets 504, and retries with a NEW key (same user, same amount)
+- database: 2 approved payments · partner charges: 1 + 1
+  2. A safe client: it gets 504, and retries with the SAME key
++ CHECK OK    retry while the first is still running: 409, status PENDING, nothing charged again
++ CHECK OK    retry after it finished: 200 with the original result (APPROVED, replayed)
++ CHECK OK    exactly one row and one partner charge for this key (1 row, 1 charge)
 ```
 - **Fix:** retry only with the **same** `Idempotency-Key`: the server answers 409 while the first attempt is running, then replays its result.
 - **Also:** retries at several layers multiply (3 × 3 = 9 calls per user action); use one retrying layer, bounded, with backoff and jitter (`./lab ex retry-storm`).
@@ -273,6 +361,10 @@ CHECK OK    retry after it finished: 200 with the original result (APPROVED, rep
 
 <a id="xff"></a>
 ### Spoofed client address (`X-Forwarded-For`)
+```diff
+  $ curl -H 'X-Forwarded-For: 192.0.2.66' -X POST https://api.example.com/v1/payments ...
+- app log: … from=10.0.1.5 xff=192.0.2.66 xff_all=[192.0.2.66 | 198.51.100.20] …
+```
 - **Means:** the LB adds the real client address as its own `X-Forwarded-For` line and keeps the client's forged line in front of it; code that reads the header the usual way gets the forged value.
 - **Fix:** trust only the entry your own LB added (the last one), or have the LB replace the header.
 - **Try it:** `./lab ex lb-xff` · [guide](PRACTICAL-GUIDE.md#lb-xff)
