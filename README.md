@@ -57,6 +57,30 @@ git clone https://github.com/laxman954/pulse-lab.git && cd pulse-lab
 ./lab ex dns-servfail
 ```
 
+## New here? Your first hour
+You don't need to watch the videos first: every exercise prints what it does, checks its own evidence, and says what it proves and what it cannot prove.
+
+1. `./lab pay`: one payment, and what each component saw. This is the "normal" picture to compare failures with.
+2. `./lab ex dns-nxdomain`, then `./lab ex dns-servfail`: two DNS failures that look alike to an app but have different causes.
+3. `./lab ex fw-drop-reject`: three network errors (timeout, refused, no route) and what each one tells you.
+4. `./lab ex tls-expired`: a certificate error, read the way you would in production.
+5. `./lab ex lb-504`: a timeout at the load balancer, and the payment that went through anyway.
+6. Then try one without help: `./lab break dns-servfail`, find the cause with your own commands, and `./lab fix dns-servfail`.
+
+## Topics, exercises and the lesson behind each
+Each topic has a free video lesson (5 to 26 minutes) that explains the idea before you break it.
+
+| Topic | Exercises | Lesson |
+|---|---|---|
+| DNS | `dns-*`, `whatif-dns-down` | [1.1 DNS Explained Step by Step](https://youtu.be/PS_ISztm6aY) |
+| TCP and TLS | `tcp-*`, `tls-*` | [1.2 How TLS Really Works](https://youtu.be/pOND02Bvv7I) |
+| Firewalls | `fw-*` | [1.3 Firewalls Explained](https://youtu.be/lqp8zHooOk4) |
+| NAT | `nat-*`, `whatif-nat-down` | [1.4 NAT Explained](https://youtu.be/4tjPjQK_aw0) |
+| Load balancers | `lb-*`, `whatif-app-killed` | [1.5 Load Balancers Explained](https://youtu.be/bcoSLJOs86A) |
+| BGP, peering and VPN | `bgp-*`, `vpn-tunnel` | [1.6 BGP Explained](https://youtu.be/Mm7SIOLakDg) |
+| Connections, pools, timeouts and retries | `conn-cold-warm`, `http-versions-loss`, `db-*`, `retry-storm`, `idempotency-retry` | [1.7 HTTP/2, HTTP/3, Keep-Alive, Timeouts and Retries](https://youtu.be/d0vqvSsoBvw) |
+| Debugging a whole request | `trace-request`, `incident-*` | [1.8 What Happens When You Tap Pay?](https://youtu.be/f6zuEEVH7X4) |
+
 ## Commands
 | Command | What it does |
 |---|---|
