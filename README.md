@@ -17,7 +17,7 @@ This is the lab from **The Pulse: Networking Fundamentals**, Part 1 of the Backe
 git clone --branch part-1 https://github.com/laxman954/pulse-lab.git
 ```
 
-One payment request crosses DNS, TLS, firewalls, a load balancer, three Java app servers, PostgreSQL, a NAT gateway and a partner API, plus BGP and a VPN to a second region. Every piece is a real program in a container, on its own isolated network, with the same names and addresses as the lessons. Each exercise breaks one part on purpose, shows exactly how the failure looks, finds the cause, fixes it and checks its own evidence.
+One payment request crosses DNS, TLS, firewalls, a load balancer, three Java app servers, PostgreSQL, a NAT gateway and a partner API, plus BGP and a VPN to a second region. Every piece is a real program in a container, on its own isolated network, with the same names and addresses as the lessons. Most exercises break one part on purpose, show exactly how the failure looks, find the cause, fix it and check their own evidence; the others let you watch one mechanism at work (tracing, round-robin, TTLs, the TLS handshake, BGP path choice). Every exercise checks its own evidence.
 
 ![The lab's system: clients reach the load balancer over HTTPS, the load balancer spreads requests over three Java app servers, which use PostgreSQL, call the payment partner through the NAT gateway, and reach a second region over BGP peering or a WireGuard VPN](docs/images/system.png)
 
@@ -117,7 +117,7 @@ Each topic has a free video lesson (5 to 26 minutes) that explains the idea befo
 | `./lab verify` | Prove the topology: routes, hop-by-hop paths, BGP sessions, allowed and forbidden paths, isolation |
 | `./lab pay` | One payment, with every component's view of it |
 | `./lab ex list` | List the exercises |
-| `./lab ex NAME` | Run one exercise: break → evidence (checked) → fix → confirm. Output saved to `captures/exercises/NAME.txt` and `.json` |
+| `./lab ex NAME` | Run one exercise: break → evidence (checked) → fix → confirm (observation exercises: show → evidence (checked)). Output saved to `captures/exercises/NAME.txt` and `.json` |
 | `./lab break NAME` / `./lab fix NAME` | Break it yourself, investigate with your own commands, then put it right |
 | `./lab test` | Run all 44 exercises one after another (about 13 minutes) |
 | `./lab sh NAME` | A shell inside a component (`client`, `lb`, `app1`, `db`, `nat`, `core-router`, `rtr-a`, …) |
